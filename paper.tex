@@ -30,12 +30,16 @@
 % Figures
 %---------
 \usepackage{graphicx}
+\usepackage{float}
+\usepackage{subcaption}
 \graphicspath{{./figures/}}
 
 % Tables
 %--------
 \usepackage{booktabs} % \toprule, \midrule, \bottomrule
 \usepackage{tabularx} % tables that fill the text width
+\usepackage{longtable}
+\usepackage{xltabular}
 \usepackage{array}    % >{...} column formatting
 
 % Bibliography settings
@@ -48,6 +52,7 @@
 % Hyperreferences
 %-----------------
 \usepackage[colorlinks=true, allcolors=ugentblue]{hyperref}
+\usepackage{cleveref}
 
 % Whitespace between paragraphs and no indentation
 %--------------------------------------------------
@@ -149,6 +154,7 @@
 \input{phases.tex}
 \input{sota.tex}
 \input{pvb.tex}
+\input{requirements.tex}
 
 % =====================================================================
 % End matter
