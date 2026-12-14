@@ -201,4 +201,33 @@ As specified in Section \ref{ADD1:BrokerAndPlanner} about the BrokerAndPlanner, 
 \end{itemize}
 As such, the messages do not get lost, while we are instantiating new instances to deal with the increased load.
 
-\subsection{ADD2}
+\subsection{ADD2: UserInteraction}
+To tackle the usability quality attribute, we will use the model-view-controller pattern for our UserInteraction component.
+This component controls all interaction with the user and the delivery of interventions.
+
+We divide the views by type of interaction rather than by BCT or determinant.
+Several interventions can then reuse the same view, which makes it easier to add or remove features later on.
+Table~\ref{tab:ui-views} gives an overview of these views.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{View} & \textbf{What it shows} \\
+        \midrule
+        HomeView & The entry point of the app, from which the user can open the other views \\
+        ChatView & Chatbot conversations: onboarding, intermediate questionnaires, and text-based interventions \\
+        NotificationView & Just-in-time prompts and distractions \\
+        ExerciseView & Guided exercises, such as urge-surfing audio \\
+        PlanningView & If-then coping plans and day planning \\
+        MotivationView & Health risks and money wasted \\
+        ProgressView & Streaks, smoke-free days and learned triggers \\
+        SettingsView & Preferences, tone of voice and shared data sources \\
+        \bottomrule
+    \end{tabularx}
+    \caption{\label{tab:ui-views}Views of the UserInteraction component.}
+\end{table}
+
+\subsection{ADD2: }
+
