@@ -22,7 +22,7 @@ Based on our three main use cases:
 We will decompose our system in logical components, step by step, trying to optimally tackle these different quality attributes.
 
 \subsection{ADD0}
-At the highest level, this is just one black box, handling all the logic. Only gathering data from external systems, but no outgoing results.
+At the highest level, this is just one black box that interacts with the user. And gathering data from external systems.
 
 \subsection{ADD1}
 For the first decomposition, we chose the system scalability as the main driver for this decomposition.
@@ -228,6 +228,16 @@ Table~\ref{tab:ui-views} gives an overview of these views.
     \end{tabularx}
     \caption{\label{tab:ui-views}Views of the UserInteraction component.}
 \end{table}
+
+\subsection{ADD2: ExternalDataCollector}
+We decomposed the ExternalDataCollector to tackle it's modifiability. When switching towards a new setting, 
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Design_phase/datacollectorADD2.png}
+    \caption{\label{fig:ADD2datacoll}ADD2 decomposition of the ExternalDataCollector, uses an adapter pattern to easily allow different input data sources that can be used for determinant updating.}
+\end{figure}
+
 
 \subsection{ADD2: }
 
