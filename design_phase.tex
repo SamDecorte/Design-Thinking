@@ -4,7 +4,7 @@ To summarize, in the requirements phase, we arrived at the following quality att
 
 Quality attributes, at the system level:
 \begin{itemize}
-    \item Scalability: as long as the total user count in Belgium is below we want to guatantee the following services: 
+    \item Scalability: as long as the total user count in Belgium is below 22000 we want to guarantee the following services: 
     \begin{itemize}
         \item Chatbot responses must be delivered within 500ms
         \item Non time sensitive interventions must be delivered within 10 minutes
@@ -14,8 +14,8 @@ Quality attributes, at the system level:
 \end{itemize}
 Based on our three main use cases:
 \begin{itemize}
-    \item Accuracy: Accuracy of reduced set questions list in the questionnaire must be at least 80\% compared to the full set of questions
-    \item Accuracy: Accuracy of chosen intervention, intervention must be completed in 50\% of sent interventions
+    \item Accuracy: Accuracy of reduced set questions list in the questionnaire must be at least 80\% compared to the full set of questions.
+    \item Accuracy: Accuracy of chosen intervention, intervention must be completed in 50\% of sent interventions.
     \item Modifyability: Porting the system to a different setting, like becoming more active, should take less than 1 week of work for a developer, disregarding UI changes.
 \end{itemize}
 
@@ -24,10 +24,36 @@ We will decompose our system in logical components, step by step, trying to opti
 \subsection{ADD0}
 At the highest level, this is just one black box, handling all the logic.
 
-\subsection{Decomposition 1}
+\subsection{ADD1}
 For the first decomposition, we want to separate the main functionalities into the different components.
 Looking at the quality attributes, we chose the system scalability as the main driver for this decomposition.
 The usability and accuracy quality attributes, can then be tackled more locally in the sub-components that handle the user interaction, the intervention selection and questionnaire building respectively.
 The modifyability of our system, allowing us to port to different settings is aimed at changes in the determinants and possible interventions.
 Therefore, it is again the subcomponents of our system handling this logic that should be made modifyable in this respect.
 
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Design_phase/ADD1.png}
+    \caption{\label{fig:ADD1}ADD1 decomposition, using the publish/subscribe broker pattern to build a scalable system.}
+\end{figure}
+
+This first decomposition is shown in Figure \ref{fig:ADD1}. 
+Following the publish/subscribe broker pattern we have one central broker component "BrokerAndPlanner", which handles the flow of published messages.
+All other components communicate with each other by publishing messages to the broker. Except from the PersistenceManager component, which contains the database, and is accessed directly through its interfaces by components that need to store or retrieve data.
+In the following sections, we will describe each component in detail.
+
+\subsubsection{BrokerAndPlanner}
+
+The logic of the \textbf{BrokerAndPlanner} does the following: 
+\begin{itemize}
+    \item Provides interfaces for each component, allowing them to publish and receive messages on the topics they register for as publisher and subscriber respectively.
+    \item Makes sure that the published messages are delivered to the right subscribers. 
+    \item Internal planner logic, this allows for a special case, where a published message should not be delivered instantly, but should only be delivered at a specified time.     
+\end{itemize}
+
+\textbf{Internal planner:}
+This internal planner logic, which allows to schedule messages for a specific time is needed to schedule interventions that are predicted in the future by the DeterminantEstimatorAndSignaller component. 
+This component, after updating the determinants, schedules a next update by publishing a message to the UpdatePlanner topic. 
+The planner then stores this message, and when the time is due, it triggers a new message to the NewData topic. This causes a new update of determinants. 
+The DeterminantEstimatorAndSignaller should now indicate if this intervention is still needed at this time, by publishing a new message tot the UpdatePlanner topic. 
+Upon which the planner will then publish a message to the InterventionNeeded topic, which will be processed by the InterventionSelector component.
