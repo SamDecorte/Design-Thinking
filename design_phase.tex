@@ -201,6 +201,9 @@ As specified in Section \ref{ADD1:BrokerAndPlanner} about the BrokerAndPlanner, 
 \end{itemize}
 As such, the messages do not get lost, while we are instantiating new instances to deal with the increased load.
 
+
+
+
 \subsection{ADD2: UserInteraction}
 To tackle the usability quality attribute, we will use the model-view-controller pattern for our UserInteraction component.
 This component controls all interaction with the user and the delivery of interventions.
@@ -212,6 +215,7 @@ Table~\ref{tab:ui-views} gives an overview of these views.
 \begin{table}[htbp]
     \centering
     \small
+    \caption{\label{tab:ui-views}Views of the UserInteraction component.}
     \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X}
         \toprule
         \textbf{View} & \textbf{What it shows} \\
@@ -225,7 +229,6 @@ Table~\ref{tab:ui-views} gives an overview of these views.
         SettingsView & Preferences and shared data sources \\
         \bottomrule
     \end{tabularx}
-    \caption{\label{tab:ui-views}Views of the UserInteraction component.}
 \end{table}
 
 \subsection{ADD2: ExternalDataCollector}
@@ -283,5 +286,110 @@ Interfaces:
 \end{figure}
 
 
-\subsection{ADD2: }
+
+
+\subsection{ADD2: InterventionSelector}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Design_phase/ADD2-InterventionSelector.png}
+    \caption{ADD2 decomposition for InterventionSelector}
+    \label{fig:add2-interventionpipeline}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=0.4\linewidth]{Design_phase/ADD2-Questionnaire-pipeline.png}
+        \caption{QuestionnairePipeline}
+        \label{fig:add2-interventionselector-questionnairepipeline}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=0.4\linewidth]{Design_phase/ADD2-Intervention-pipeline.png} 
+        \caption{InterventionPipeline}
+        \label{fig:add2-interventionselector-interventionpipeline}
+    \end{subfigure}
+    \caption{InterventionSelector: pipes and filters design}
+    \label{fig:add2-interventionselector-pipelines}
+\end{figure}
+
+The quality attribute driving this decomposition is the accuracy of the chosen intervention.
+
+To achieve this, the pipes and filters design pattern is used. This pattern can allow interventions to be chosen in a structured way.
+The pipeline architecture could allow for other filters to be substituted, changed in order, or added, if needed, supporting the modifiability quality attribute too.
+
+\Cref{fig:add2-interventionpipeline} shows the decomposition.
+The component subscribes to the NewInterventionNeeded channel, which triggers the system to look for an intervention.
+When the system is triggered, the current state of the determinants is first fetched, through the Read:UserProfile interface. The EventRouter then passes these determinants to either the QuestionnairePipeline or the GenericInterventionPipeline, depending on what type of intervention was requested by the trigger.
+The pipeline then selects an intervention, which is passed to the InterventionPublisher, which then publishes that intervention.
+
+The questionnaire, although also an intervention, is split from the other interventions because it requires a fundamentally different way of handling: selecting a subset of questions, rather than selecting one intervention.
+
+A disadvantage of this design is that for every intervention trigger, all determinant values and all questionnaire questions or interventions need to be fetched, potentially requiring a lot of data.
+But this design is needed to support the modifiability of the system, and refetching the determinants makes sure that the most current determinants are used, such that the most relevant intervention at this moment can be chosen, improving the accuracy of the chosen intervention.
+It also makes the component stateless.
+
+\subsubsection{EventRouter}
+
+This component is responsible for (i) responding to NewInterventionNeeded events, (ii) fetching determinants, and (iii) passing those determinants to the right pipeline.
+
+Its interfaces are:
+\begin{itemize}
+    \item requires Subscribe:NewInterventionNeeded to get events.
+    \item requires Read:UserProfile to get determinants.
+    \item requires ChooseIntervention, to route determinants to a GenericInterventionPipeline.
+    \item requires ChooseQuestionnaire, to route determinants to a QuestionnairePipeline.
+\end{itemize}
+
+\subsubsection{QuestionnairePipeline}
+
+This pipeline is responsible for choosing the right subset of questions for the new questionnaire.
+The inner workings are shown in greater detail in \Cref{fig:add2-interventionselector-questionnairepipeline}.
+It starts from all possible questionnaire questions. Then, the first filter removes every question that targets a determinant that is not relevant in the current phase in the stopping process.
+The second filter assigns a weight to every question. Questions targeting determinants that are currently marked high priority, get a higher weight.
+The last filter tweaks the weights according to user preference, such that unwanted question types are chosen less. The filter then selects the top few questions and provides them through the interface.
+
+The quality attribute scenario requires a questionnaire to be completable within at most six minutes, so the amount of questions are chosen based on the length of the currently selected questions.
+
+The component has the following interfaces:
+\begin{itemize}
+    \item provides ChooseQuestionnaire, to be able to receive determinant values.
+    \item requires Read:AllQuestions, to provide the list of possible questions to the start of the pipeline.
+    \item requires Questionnaire, for providing the chosen questionnaire questions.
+\end{itemize}
+
+\subsubsection{GenericInterventionPipeline}
+
+This pipeline is used for all non-questionnaire interventions. \Cref{fig:add2-interventionselector-interventionpipeline} provides more information on the pipeline itself.
+
+The component receives the determinants from the ChooseIntervention interface. Then, it reads the determinants to decide if a slow or a fast intervention is needed.
+
+The pipeline is provided all possible interventions.
+Then, only the current interventions relevant to the current phase are kept.
+The second filter removes either the fast or the slow interventions, dependant on which type of intervention is needed.
+After that, the interventions are weighted according to the determinant states, where critical determinant values get a higher weight.
+The weights are then tweaked according to the user preferences.
+Lastly, one random intervention is selected while taking the weights into account.
+
+The random weighted selection gives more importance to critical determinant values, while also being able to suggest interventions that the user has not encountered yet (and thus not in the user profile). There is also a chance that previously ignored interventions get another chance, even when its weight is low.
+
+The pipeline has these interfaces:
+\begin{itemize}
+    \item provides ChooseIntervention, for passing determinant values.
+    \item requires Read:AllInterventions, to provide the list of all possible interventions to the start of the pipeline.
+    \item requires Intervention, to push the selected intervention.
+\end{itemize}
+
+\subsubsection{InterventionPublisher}
+
+The only task of the InterventionPublisher is to take either a questionnaire or an intervention, package it, and publish it.
+
+It has the following interfaces:
+\begin{itemize}
+    \item provides Questionnaire, to take in a questionnaire.
+    \item provides Intervention, to take in an intervention.
+    \item requires Publish:NewIntervention, to publish the (packaged) intervention.
+\end{itemize}
 
