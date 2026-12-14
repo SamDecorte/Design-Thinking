@@ -3,14 +3,13 @@
 
 This section creates an overview of the already existing smoking cessation apps and smartphone-based techniques.
 
-Existing smoking cessation apps were found by browsing the internet, using keywords such as "stop smoking", "roken", and "rookstop".
-Further apps were discovered by looking at Facebook groups, to find commonly recommended apps.
-
 There are already hundreds of smoking cessation apps available, but unfortunately, most apps are not scientifically validated \cite{boldSmartphoneAppsSmoking2023}. In a study by Bold et al. \cite{boldSmartphoneAppsSmoking2023}, only 11 apps had published results supporting their efficacy out of the total 228 apps studied, highlighting the need for scientifically based apps.
 
-This section starts with an analysis on the feasability of using smartphone apps for smoking cessation (\Cref{sec:sota-feasability}. Then, \Cref{sec:sota-apps} discusses often-used constructs in existing apps. It ends in a comparison table, showcasing where our system can improve on the existing apps.
+This section starts with an analysis on the feasability of using smartphone apps for smoking cessation (\Cref{sec:sota-feasability}). Then, \Cref{sec:sota-apps} discusses often-used constructs in existing apps. It ends in a comparison table, showcasing where our system can improve on the existing apps.
 
-\Cref{sec:sota-models} discusses behavior models that can be used to build the app. In \Cref{sec:sota-target-group}, the size of the target group is estimated.
+\Cref{sec:sota-models} discusses behavior models that can be used to build the app.
+Then, some supporting technologies are discussed (\Cref{sec:sota-supporting}).
+In \Cref{sec:sota-target-group}, the size of the target group is estimated.
 Finally, \Cref{sec:sota-non-technical} discusses non-technical aspects related to the system.
 
 
@@ -34,7 +33,7 @@ The speed at which interventions need to be delivered is not explicitly found in
 
 From the literature, we see that a lot of apps do not use science-based interventions \cite{goldgofEfficacyQuitSureApp2024}.
 
-To collect information about the most popular smoking cessation apps, we searched the internet for the top-rated apps, and looked at Facebook groups to see what users recommend to each other.
+To collect information about the most popular smoking cessation apps, we searched the internet for the top-rated apps using keywords such as "stop smoking", "roken", and "rookstop", and looked at Facebook groups to see what users recommend to each other.
 
 We looked at a few of the most popular smoking cessation apps, and we saw that they often employ these methods:
 \begin{itemize}
@@ -323,6 +322,30 @@ These methods of action are essentially determinants, meaning this tool will be 
 
 
 
+\subsection{Supporting technology}
+\label{sec:sota-supporting}
+
+\subsubsection{Craving detection}
+
+There have been studies trying to measure craving levels \cite{aslanNetworkAnalysisCigarette2023}.
+
+An example of using wearable data for craving detection is mCrave \cite{chatterjeeMCraveContinuousEstimation2016}, which is able to predict craving using parameters such as an electrocardiograph, accelerometer, and respiration sensors. This study shows that craving detection is feasible.
+There have been other similar studies, also supporting the feasibility of wearables \cite{nakajimaUsingNovelMobile2020,perskiSupervisedMachineLearning2024,imtiazWearableSensorsMonitoring2019,SensorsSmokingDetection2024}.
+
+Of note is that a lot of these studies use machine learning instead of white box models for craving detection. 
+
+Some studies \cite{leppinOptimisingSupervisedMachine2026} already show that craving data can be used to push interventions.
+
+Craving detection is not limited to just wearable data. SmokingOpp \cite{chatterjeeSmokingOppDetectingSmoking2020} is a study that shows how craving can also be detected through location data, as it can consider when a person is currently permitted to smoke.
+
+\subsubsection{EMA}
+
+In the literature, Ecological Momentary Assessments \cite{shiffmanEcologicalMomentaryAssessment2008} are often used in behavior change evaluations.
+This is preferred over normal self-reporting, as it limits recall bias.
+It accomplishes this using repeated sampling of a user's current behavior in their natural environment, allowing the study microprocesses that influence behavior.
+
+
+
 % \subsection{Supporting technology}
 
 % This section includes some examples on what interventions and questionnaires exist in the literature, and what determinants they target.
@@ -401,7 +424,7 @@ The \ac{mdr} is a regulation targeting medical devices \cite{RegulationEU2017201
 Article 2(1) states that a medical device can include software for the purposes of ``investigation, replacement or modification of the anatomy or of a physiological or pathological process or  state'', meaning this app, targeting addiction, might need to comply with this regulation.
 
 Furthermore, the system is intended for therapeutic purposes, potentially making it a class IIa device according to rule 11 in Annex VIII.
-If the system collects physiological data (which is the case here, if wearable data is used), it is definitely classed as a class IIa device.
+If the system collects physiological data (which is the case here, if wearable data is used), it is definitely classed as a class IIa device, rather than class I.
 
 
 % \subsubsection{Others}
