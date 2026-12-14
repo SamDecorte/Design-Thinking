@@ -1,0 +1,25 @@
+\section{Design phase}
+
+To summarize, in the requirements phase, we arrived at the following quality attributes that would drive the decomposition of our system:
+
+Quality attributes, at the system level:
+\begin{itemize}
+    \item Scalability: as long as the total user count in Belgium is below we want to guatantee the following services: 
+    \begin{itemize}
+        \item Chatbot responses must be delivered within 500ms
+        \item Non time sensitive interventions must be delivered within 10 minutes
+        \item Time sensitive interventions must be delivered within 1 minute
+    \end{itemize}
+    \item Usability: After testing with at least 10 users for 1 week, we want the average system usability scale to be above 70/100
+\end{itemize}
+Based on our three main use cases:
+\begin{itemize}
+    \item Accuracy: Accuracy of reduced set questions list in the questionnaire must be at least 80\% compared to the full set of questions
+    \item Accuracy: Accuracy of chosen intervention, intervention must be completed in 50\% of sent interventions
+    \item Modifyability: Porting the system to a different setting, like becoming more active, 
+\end{itemize}
+
+
+\subsection{The decomposition step by step}
+
+We will decompose our system in logical components, step by step, trying to optimally tackle the different quality attributes listed above.
