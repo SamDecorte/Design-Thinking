@@ -301,6 +301,9 @@ Large slowdowns make the app more frustrating to use, in turn impacting the app'
 
 To keep users engaged, the app should be usable and not get into the users' way. This limits frustration and makes the app more approachable to new users. 
 The System Usability Scale \cite{SystemUsabilityScale2026} is a metric that allows the usability to be measured (subjectively) and can therefore be used in this context.
+
+Unfortunately,the literature does not discuss the timescale on which interventions should be pushed.
+
 Additionally, the app must not spam users with notifications as that makes the experience of using the app bad.
 
 Security was considered as an important system-level quality attribute due to the need for \ac{gdpr} compliance (see UC11, UC12, UC14). However, as this is required for every application that handles user data (and thus not specific to this app), scalability was chosen in its place.
@@ -415,6 +418,8 @@ As a result, the system decides it should send an intervention. It then stores t
 The quality attribute associated with this use case is the accuracy of the delivered intervention. The scenario is shown in \Cref{fig:qa4-template}.
 This is measured with the completion rate of interventions; if an intervention was suggested at the wrong time, or the wrong intervention was delivered, the completion rate is assumed to go down.
 Thus, intervention completion rate is used as a proxy for intervention relevancy.
+
+In \cref{sec:SOTA}, it was shown that about 60\% of pushed messages were actually viewed, but this does not mean that the suggestions were actually followed though with. As such, a completion rate of 50\% was chosen.
 
 The need for accuracy conflicts with the need for user privacy (UC11, UC12, UC14); with less data, determinants cannot be estimated as accurately.
 Additionally, user data should be kept only when strictly needed (see \Cref{sec:SOTA}), meaning long histories of data should not be used unless absolutely necessary for the function of the system.
