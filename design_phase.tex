@@ -188,8 +188,9 @@ Therefore the following components are designed stateless, and can receive new i
 \begin{itemize}
     \item DeterminantEstimatorAndSignaller
     \item InterventionSelector
-    \item BrokerAndPlanner
 \end{itemize}
+
+The broker is not stateless, as it queues messages. We can still add multiple instances, but we cannot easily remove instances untill their message queues are empty.
 
 As specified in Section \ref{ADD1:BrokerAndPlanner} about the BrokerAndPlanner, messages to the following topics can be queued inside the broker instances:
 \begin{itemize}
@@ -200,3 +201,4 @@ As specified in Section \ref{ADD1:BrokerAndPlanner} about the BrokerAndPlanner, 
 \end{itemize}
 As such, the messages do not get lost, while we are instantiating new instances to deal with the increased load.
 
+\subsection{ADD2}
