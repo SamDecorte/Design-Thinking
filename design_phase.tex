@@ -219,18 +219,62 @@ Table~\ref{tab:ui-views} gives an overview of these views.
         HomeView & The entry point of the app, from which the user can open the other views \\
         ChatView & Chatbot conversations: onboarding, intermediate questionnaires, and text-based interventions \\
         NotificationView & Just-in-time prompts and distractions \\
-        ExerciseView & Guided exercises, such as urge-surfing audio \\
         PlanningView & If-then coping plans and day planning \\
         MotivationView & Health risks and money wasted \\
         ProgressView & Streaks, smoke-free days and learned triggers \\
-        SettingsView & Preferences, tone of voice and shared data sources \\
+        SettingsView & Preferences and shared data sources \\
         \bottomrule
     \end{tabularx}
     \caption{\label{tab:ui-views}Views of the UserInteraction component.}
 \end{table}
 
 \subsection{ADD2: ExternalDataCollector}
-We decomposed the ExternalDataCollector to tackle it's modifiability. When switching towards a new setting, 
+We decomposed the ExternalDataCollector to tackle it's modifiability. 
+When switching towards a new setting, such as being more active, we might have to use different types of data sources that can update certain determinants.
+Secondly, now, we only have three types of data input streams: calendar, location and wearable (heartrate).
+But we would like to have the possibility to add new determinant estimators to our system, which could use other input data types. Even in the smoking setting.
+
+To do so, we use the adapter pattern. The decomposition is shown in Figure \ref{fig:ADD2datacoll}. 
+
+For each type of input data, we design a specific adapter, which communicates to the external data source, such as the wearable.
+This adapter gathers the data, does as much preprocessing as possible, so we only extract the necessary information used for determinant estimation and package this in a data package.
+
+These data packages are then passed to the DataController.
+
+\subsubsection{LocationAdapter}
+Receives location data and preprocesses this for location based determinant updating.
+Interfaces:
+\begin{itemize}
+    \item provides LocationData to receive data from a location data source
+    \item requires LocationPackage, to pass a LocationPackage to the DataController
+\end{itemize}
+
+
+\subsubsection{HeartrateAdapter}
+Receives heart rate data from wearables and preprocesses this for Calendar based determinant updating.
+Interfaces:
+\begin{itemize}
+    \item provides WearableData to receive data from wearables
+    \item requires HeartRatePackage to pass a Heartrate data packages to the DataController
+\end{itemize}
+
+
+\subsubsection{CalendarAdapter}
+Receives Calendar data and preprocesses this for Calendar based determinant updating.
+Interfaces:
+\begin{itemize}
+    \item provides CalendarData to receive data from the user calendar data source
+    \item requires CalendarPackage to pass a CalendarPackage to the DataController
+\end{itemize}
+
+\subsubsection{DataController}
+Performs aggregation of the packages from different input adapters, and publishes the data to the broker.
+Interfaces:
+\begin{itemize}
+    \item provides ControllerPackage, this interface fits into to the different required interfaces LocationPackage, HeartratePackage, CalendarPackage. As they all are able to communicate with the ControllerPackage interface.
+    \item requires Publish:NewData to publish the aggregated data packets on the NewData topic to the broker.
+\end{itemize}
+
 
 \begin{figure}[h]
     \centering
