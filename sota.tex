@@ -1,12 +1,21 @@
 \section{State of the Art}
 \label{sec:SOTA}
 
-There are already hundreds of smoking cessation apps available, but unfortunately, most apps are not scientifically validated \cite{boldSmartphoneAppsSmoking2023}. In a study by Bold et al., only 11 apps had published results supporting their efficacy.
+This section creates an overview of the already existing smoking cessation apps and smartphone-based techniques.
 
+Existing smoking cessation apps were found by browsing the internet, using keywords such as "stop smoking", "roken", and "rookstop".
+Further apps were discovered by looking at Facebook groups, to find commonly recommended apps.
 
+There are already hundreds of smoking cessation apps available, but unfortunately, most apps are not scientifically validated \cite{boldSmartphoneAppsSmoking2023}. In a study by Bold et al. \cite{boldSmartphoneAppsSmoking2023}, only 11 apps had published results supporting their efficacy out of the total 228 apps studied, highlighting the need for scientifically based apps.
+
+This section starts with an analysis on the feasability of using smartphone apps for smoking cessation (\Cref{sec:sota-feasability}. Then, \Cref{sec:sota-apps} discusses often-used constructs in existing apps. It ends in a comparison table, showcasing where our system can improve on the existing apps.
+
+\Cref{sec:sota-models} discusses behavior models that can be used to build the app. In \Cref{sec:sota-target-group}, the size of the target group is estimated.
+Finally, \Cref{sec:sota-non-technical} discusses non-technical aspects related to the system.
 
 
 \subsection{Feasibility of apps}
+\label{sec:sota-feasability}
 
 % \textbf{How feasible is it to use apps? What makes an app effective? Maybe go into detail about how behavior change in general is hard (see Dries: only about 30\% success rate, even for tobaccologists).}
 
@@ -19,6 +28,7 @@ This shows that users, when motivated, are ready to fill in surveys and read sug
 The speed at which interventions need to be delivered is not explicitly found in the literature.
 
 \subsection{Description of existing apps}
+\label{sec:sota-apps}
 
 % \textbf{For some of the most salient apps: describe the methods they use. Are the methods scientifically based? Do they rely on scientific evidence?}
 
@@ -38,6 +48,7 @@ We looked at a few of the most popular smoking cessation apps, and we saw that t
 To make things more concrete, we will now look at a subset of the most popular apps, of which we believe they are scientifically based.
 
 \subsubsection{QuitSure}
+\label{subsubsec:sota-quitsure}
 
 % We moeten heel voorzichtig zijn met deze cijfers... Het is 80.1\% van de mensen **die het programma volledig gevolgd hebben**. De mensen die dus zijn afgehaakt zijn niet meegeteld!
 The authors of this app have published a study showing its effectiveness \cite{BestQuitSmoking, goldgofEfficacyQuitSureApp2024}. The study reports that 80.1\% of the users maintained abstinence for at least 30 days after program completion \cite{goldgofEfficacyQuitSureApp2024}. Note that this is only for users who have completed the entire program, and does not include users who dropped out, nor the people who did not respond to the follow-up questions. Also note that these are self-reported figures, and have not been biochemically verified.
@@ -52,6 +63,7 @@ Additionally, most relapses were a result of high cravings, for which the app di
 Unfortunately, the study does not go into detail on what specific modules in the app contributed most to successful smoking cessation.
 
 \subsubsection{Quit Sense}
+\label{subsubsec:sota-quitsense}
 
 % """The rate of 6-month biochemically verified sustained abstinence, which we anticipated would be used as a primary outcome in a future study, was 11.5% (12/104) in the Quit Sense arm and 2.9% (3/105) in the usual care arm (estimated effect size: adjusted odds ratio = 4.57, 95% CIs 1.23 to 16.94)."""
 While not yet released to the public, there has been a pilot study that shows an 11.5\% biochemically verified quit rate after 6 months \cite{naughtonSmokingCessationSmartphone2024}. This number does include the people who dropped out.
@@ -71,10 +83,197 @@ The main reasons for dropping the app \cite{naughtonSmokingCessationSmartphone20
 Both of these apps had studies showed their effectiveness in smoking cessation. However, these apps have one "expected path" to follow, and users drop the app if it doesn't fit their needs.
 The studies did not find why their app worked, or what specific interventions helped most.
 
+\Cref{tab:sota-app-comparison} shows a comparison of the most popular apps found.
+All apps have some sort of basic progress tracking. The biggest differentiator between apps is (i) providing craving support, (ii) being science-based, and (iii) community.
+
+Of the apps considered, four had a study discussing effectiveness.
+\begin{itemize}
+    \item QuitSure \cite{goldgofEfficacyQuitSureApp2024}, discussed in \Cref{subsubsec:sota-quitsure}.
+    \item Quit Sense \cite{naughtonSmokingCessationSmartphone2024}, discussed in \Cref{subsubsec:sota-quitsense}.
+    \item Quit Genius \cite{webbLongTermEffectivenessClinicianAssisted2022}, which showed a 22.6\% quit rate at twelve months, compared to 13.2\% for the control group.
+    \item Smoke Free \cite{jacksonEffectivenessOfferSmoke2023}, where the study did not find significant quit rate improvements at six months, compared to the follow-up only.
+\end{itemize} 
+
+Where our system can improve on, is providing one generic platform where all these different types of interventions can be represented and their effectiveness measured.
+
+% Please add the following required packages to your document preamble:
+% \usepackage{booktabs}
+% \usepackage{xltabular}
+% \usepackage{pifont}
+% \usepackage{lscape}
+% Note: It may be necessary to compile the document several times to get a multi-page table to line up properly
+\begin{landscape}
+\begin{xltabular}{\linewidth}{@{}>{\hsize=1.29\hsize\raggedright\arraybackslash}X>{\hsize=0.58\hsize\raggedright\arraybackslash}X>{\hsize=1.14\hsize\raggedright\arraybackslash}X>{\hsize=1.14\hsize\raggedright\arraybackslash}X>{\hsize=1.14\hsize\raggedright\arraybackslash}X>{\hsize=1.14\hsize\raggedright\arraybackslash}X>{\hsize=0.86\hsize\raggedright\arraybackslash}X>{\hsize=1.14\hsize\raggedright\arraybackslash}X>{\hsize=0.71\hsize\raggedright\arraybackslash}X>{\hsize=0.86\hsize\raggedright\arraybackslash}X@{}}
+\caption{App comparison}
+\label{tab:sota-app-comparison}\\
+\toprule
+\multicolumn{1}{>{\hsize=1.29\hsize\centering\arraybackslash}X}{\textbf{App}} &
+  \multicolumn{1}{>{\hsize=0.58\hsize\centering\arraybackslash}X}{\textbf{Progress tracker (days, money, cigarettes)}} &
+  \multicolumn{1}{>{\hsize=1.14\hsize\centering\arraybackslash}X}{\textbf{Health recovery}} &
+  \multicolumn{1}{>{\hsize=1.14\hsize\centering\arraybackslash}X}{\textbf{Milestones / gamification}} &
+  \multicolumn{1}{>{\hsize=1.14\hsize\centering\arraybackslash}X}{\textbf{Craving help}} &
+  \multicolumn{1}{>{\hsize=1.14\hsize\centering\arraybackslash}X}{\textbf{Community}} &
+  \multicolumn{1}{>{\hsize=0.86\hsize\centering\arraybackslash}X}{\textbf{Personalized plan}} &
+  \multicolumn{1}{>{\hsize=1.14\hsize\centering\arraybackslash}X}{\textbf{CBT / science-based}} &
+  \multicolumn{1}{>{\hsize=0.71\hsize\centering\arraybackslash}X}{\textbf{AI chatbot}} &
+  \multicolumn{1}{>{\hsize=0.86\hsize\centering\arraybackslash}X}{\textbf{Expert coaching}} \\* \midrule
+\endfirsthead
+%
+\endhead
+%
+\bottomrule
+\endfoot
+%
+\endlastfoot
+%
+\textbf{QuitNow} &
+  \ding{51} &
+  \ding{51} (WHO figures, heart rate) &
+  \ding{51} &
+  live sessions / exercises &
+  \ding{51} (built-in chat) &
+  – &
+  – &
+  \ding{51} &
+  – \\
+\textbf{Rookvrijheid} &
+  \ding{51} &
+  – &
+  \ding{51} (achievement messages) &
+  – &
+  – &
+  – &
+  – &
+  – &
+  – \\
+\textbf{Stoppen met Roken (Flamy)} &
+  \ding{51} &
+  \ding{51} &
+  \ding{51} (badges, saving goals) &
+  \ding{51} (3-5 min guided session, craving log) &
+  – &
+  – &
+  \ding{51} (CBT) &
+  – &
+  – \\
+\textbf{Kwit} &
+  \ding{51} &
+  – &
+  \ding{51} (levels, achievements) &
+  \ding{51} (breathing, mini-games) &
+  – &
+  \ding{51} (3-phase plan) &
+  \ding{51} (CBT, assessments) &
+  – &
+  – \\
+\textbf{Smoke Free} &
+  \ding{51} &
+  \ding{51} (heart rate, oxygen) &
+  \ding{51} (daily missions, Pro) &
+  \ding{51} (tools, craving log) &
+  – &
+  – &
+  – &
+  \ding{51} &
+  \ding{51} (paid) \\
+\textbf{WHO Quit Tobacco} &
+  – &
+  – &
+  – &
+  – &
+  – &
+  – &
+  \ding{51} (CBT) &
+  \ding{51} &
+  – \\
+\textbf{Cravyn} &
+  – &
+  – &
+  – &
+  \ding{51} (traffic-light system) &
+  – &
+  – &
+  unclear &
+  – &
+  – \\
+\textbf{quitSTART} &
+  \ding{51} &
+  – &
+  \ding{51} &
+  \ding{51} (tips, mini-games, challenges) &
+  – &
+  \ding{51} &
+  – &
+  – &
+  – \\
+\textbf{MyQuit Coach} &
+  \ding{51} &
+  – &
+  – &
+  – &
+  – &
+  \ding{51} (gradual or cold turkey) &
+  – &
+  – &
+  – \\
+\textbf{Cessation Nation} &
+  – &
+  – &
+  – &
+  \ding{51} (distraction games) &
+  \ding{51} (very large) &
+  – &
+  – &
+  – &
+  – \\
+\textbf{EX Program} &
+  – &
+  – &
+  – &
+  – &
+  \ding{51} (anonymous peer support) &
+  \ding{51} &
+  \ding{51} (science-based) &
+  – &
+  \ding{51} (incl. nicotine replacement guidance) \\
+\textbf{Quit Genius} &
+  – &
+  – &
+  \ding{51} (game mechanics) &
+  \ding{51} (exercises) &
+  – &
+  \ding{51} &
+  \ding{51} (CBT) &
+  – &
+  – \\
+\textbf{QuitSure} &
+  – &
+  – &
+  – &
+  – &
+  – &
+  – &
+  \ding{51} (CBT, REBT, self-hypnosis) &
+  – &
+  – \\
+\textbf{HabitIt} &
+  \ding{51} (streaks, graphs) &
+  – &
+  \ding{51} &
+  – &
+  – &
+  – &
+  – &
+  – &
+  – \\* \bottomrule
+\end{xltabular}
+\end{landscape}
+
 
 
 
 \subsection{Behavior models}
+\label{sec:sota-models}
 
 % \textbf{Found: HAPA, COM-B, TDF. Explain what each model does, on what timescale, and investigate how these models can be merged / used together.}
 
@@ -100,16 +299,16 @@ We want to use a hybrid approach, combining models to find the best intervention
 \subsubsection{Tools}
 
 \textbf{Gedragsveranderingstechnieken.} This tool by Gezond Leven \cite{GedragsveranderingstechniekenGezondLeven} shows an overview of existing \ac{bct}s.
-For every technique, it shows 
-\begin{itemize}
-    \item What it does;
-    \item What behavior determinants it influences;
-    \item When the technique works;
-    \item Similar techniques;
-    \item How to implement this technique;
-    \item Examples;
-    \item All references they used.
-\end{itemize}
+For every technique, it shows (i) what it does, (ii) what determinants it influences, (iii) in what contexts the technique works, (iv) similar techniques, (v) how to implement this technique, (vi) example implementations, and (vii) all references to the literature.
+% \begin{itemize}
+%     \item What it does;
+%     \item What behavior determinants it influences;
+%     \item When the technique works;
+%     \item Similar techniques;
+%     \item How to implement this technique;
+%     \item Examples;
+%     \item All references they used.
+% \end{itemize}
 
 This tool will be very valuable to us when we actually want to implement these in our system.
 
@@ -135,6 +334,7 @@ These methods of action are essentially determinants, meaning this tool will be 
 
 
 \subsection{Target group estimation}
+\label{sec:sota-target-group}
 
 To estimate the size of the target group (smokers), the Preventiebarometer \cite{vermotePreventiebarometer2025Tabak2026} report can be used. It states that 13.9\% of Flemish people are regular smokers.
 From those, 40.7\% want to smoke less.
@@ -156,6 +356,7 @@ The app is not limited to smokers however, meaning the target group size can be 
 
 
 \subsection{Non-technical aspects}
+\label{sec:sota-non-technical}
 
 \subsubsection{GDPR}
 
@@ -183,13 +384,13 @@ Additionally, we must justify our use of the data \cite{wolfordWhatGDPREUs2018}.
 
 The \ac{gdpr} impose these rights for data subjects \cite{wolfordWhatGDPREUs2018}:
 \begin{itemize}
-    \item The right to be informed
-    \item The right of access
-    \item The right to rectification
-    \item The right to erasure
-    \item The right to restrict processing
-    \item The right to data portability
-    \item The right to object
+    \item The right to be informed.
+    \item The right of access.
+    \item The right to rectification.
+    \item The right to erasure.
+    \item The right to restrict processing.
+    \item The right to data portability.
+    \item The right to object.
     \item Rights in relation to automated decision making and profiling.
 \end{itemize}
 
