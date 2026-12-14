@@ -81,11 +81,37 @@ The broker provides publish and subscribe interfaces for the following component
 Further details about the specific interfaces and passed message data will be described in the next sections of the respective components.
 
 \subsubsection{UserInteraction}
-The \textbf{UserInteraction} component is responsible for the interaction with the user:
+This component is responsible for the interaction with the user:
 \begin{itemize}
     \item Receives published interventions, through the NewIntervention topic.
     \item Contains all the logic, functionality and features needed to deliver all possible interventions. The received intervention messages then specify how they should be delivered: the used features, and the content. 
     \item Gathers and saves the input from the user in response to the delivered interventions. This input is then published to the NewData topic, which will be processed by the DeterminantEstimatorAndSignaller component.
+\end{itemize}
+\textbf{Interfaces:} This component has two interfaces:
+\begin{itemize}
+    \item Publish:NewData, to publish messages on the NewData topic to the broker
+    \item Subscribe:NewIntervention, to subscribe and receive messages on the NewIntervention topic from the broker
+\end{itemize}
+
+\subsubsection{ExternalDataCollector}
+This component is responsible for gathering the data through all possible external data sources. 
+Which are in our case:
+\begin{itemize}
+    \item Wearable data
+    \item Location data
+    \item Calendar data
+\end{itemize}
+But this list should possibly be extended in the future. The component should be made modifyable, and easily allow other data sources in the future to be added to the framework for later processing.
+This will be tackled in a further decomposition.
+
+The input data from these external systems is gathered through their respective APIs. 
+The data is then processed and compacted into a package with only necessary data for our determinant updates. 
+These packages are then published as messages to the NewData topic.
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item Publish:NewData, which allows this component to publish messages on the NewData topic to the broker
+    \item ExternalData, which gathers the interfaces it should provide to the outside data sources.
 \end{itemize}
 
 \subsubsection{How the publish/subscribe broker pattern handles scalability towards high load}
