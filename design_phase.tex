@@ -40,16 +40,27 @@ Therefore, it is again the subcomponents of our system handling this logic that 
 This first decomposition is shown in Figure \ref{fig:ADD1}. 
 Following the publish/subscribe broker pattern we have one central broker component "BrokerAndPlanner", which handles the flow of published messages.
 All other components communicate with each other by publishing messages to the broker. Except from the PersistenceManager component, which contains the database, and is accessed directly through its interfaces by components that need to store or retrieve data.
-In the following sections, we will describe each component in detail.
+In the following sections, we will describe the responsibilities of each component in detail.
+
+At the end of this section, we will go over how this design pattern and combination allows the system to scale well towards high load.
 
 \subsubsection{BrokerAndPlanner}
+\label{ADD1:BrokerAndPlanner}
 
-The logic of the \textbf{BrokerAndPlanner} does the following: 
+The \textbf{BrokerAndPlanner} does the following: 
 \begin{itemize}
-    \item Provides interfaces for each component, allowing them to publish and receive messages on the topics they register for as publisher and subscriber respectively.
+    \item Provides interfaces for the other components (except for persistence manager), allowing them to publish and receive messages on the topics they register for as publisher and subscriber respectively.
     \item Makes sure that the published messages are delivered to the right subscribers. 
-    \item Internal planner logic, this allows for a special case, where a published message should not be delivered instantly, but should only be delivered at a specified time.     
+    \item The broker can que messages in cases of high load for the following topics:
+    \begin{itemize}
+        \item NewData: in case the DeterminantEstimatorAndSignaller instances fail to keep up with the rate the input data is being received by the system. 
+        \item NewInterventionNeeded: in case the InterventionSelector instances fail to keep up with the number of required intervention selections published on this topic.
+        \item NewIntervention: If the dedicated UserInteraction module for the specified user is not reachable.
+        \item UpdatePlanner: These messages are inherently stored by the internal planner module.
+    \end{itemize}
+    \item Internal planner logic: this allows for a special case, where a published message should not be delivered instantly, but should only be delivered at a specified time.     
 \end{itemize}
+
 
 \textbf{Internal planner:}
 This internal planner logic, which allows to schedule messages for a specific time is needed to schedule interventions that are predicted in the future by the DeterminantEstimatorAndSignaller component. 
@@ -57,3 +68,47 @@ This component, after updating the determinants, schedules a next update by publ
 The planner then stores this message, and when the time is due, it triggers a new message to the NewData topic. This causes a new update of determinants. 
 The DeterminantEstimatorAndSignaller should now indicate if this intervention is still needed at this time, by publishing a new message tot the UpdatePlanner topic. 
 Upon which the planner will then publish a message to the InterventionNeeded topic, which will be processed by the InterventionSelector component.
+
+\textbf{Interfaces:}
+The broker provides publish and subscribe interfaces for the following components:
+\begin{itemize}
+    \item UserInteraction
+    \item ExternalDataCollector
+    \item DeterminantEstimatorAndSignaller
+    \item InterventionSelector
+\end{itemize}
+
+Further details about the specific interfaces and passed message data will be described in the next sections of the respective components.
+
+\subsubsection{UserInteraction}
+The \textbf{UserInteraction} component is responsible for the interaction with the user:
+\begin{itemize}
+    \item Receives published interventions, through the NewIntervention topic.
+    \item Contains all the logic, functionality and features needed to deliver all possible interventions. The received intervention messages then specify how they should be delivered: the used features, and the content. 
+    \item Gathers and saves the input from the user in response to the delivered interventions. This input is then published to the NewData topic, which will be processed by the DeterminantEstimatorAndSignaller component.
+\end{itemize}
+
+\subsubsection{How the publish/subscribe broker pattern handles scalability towards high load}
+The UserInteraction and ExternalDataCollector components will be instantiated on each user device. These both publish messages to the NewData topic.
+When we have a sudden high number of active users, we will get a large flow of these NewData messages. 
+These NewData messages trigger determinant updates, which causes a higher load of UpdatePlanner messages and a higher number of NewInterventionNeeded messages.
+The NewData messages need to be processed by the DeterminantEstimatorAndSignaller instances, and the NewInterventionNeeded messages need to be processed by the InterventionSelector instances.
+These two components can both form a bottleneck under high load.
+
+The UpdatePlanner messages require less processing, but must still be handled by the internal planner of the BrokerAndPlanner, for a correct timing of the NewInterventionNeeded messages.
+Therefore the following components are designed stateless, and can receive new instances in cases of high load:
+\begin{itemize}
+    \item DeterminantEstimatorAndSignaller
+    \item InterventionSelector
+    \item BrokerAndPlanner
+\end{itemize}
+
+As specified in Section \ref{ADD1:BrokerAndPlanner} about the BrokerAndPlanner, messages to the following topics can be queued inside the broker instances:
+\begin{itemize}
+    \item NewData
+    \item UpdatePlanner
+    \item NewInterventionNeeded
+    \item NewIntervention: the UserInteraction component processing these messages does not suffer from high load, as it is being instantiated on each end user device. But we still need buffering in case they are offline or not reachable (eg. routing bottleneck). 
+\end{itemize}
+As such, the messages do not get lost, while we are instantiating new instances to deal with the increased load.
+
