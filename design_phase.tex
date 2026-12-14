@@ -16,10 +16,18 @@ Based on our three main use cases:
 \begin{itemize}
     \item Accuracy: Accuracy of reduced set questions list in the questionnaire must be at least 80\% compared to the full set of questions
     \item Accuracy: Accuracy of chosen intervention, intervention must be completed in 50\% of sent interventions
-    \item Modifyability: Porting the system to a different setting, like becoming more active, 
+    \item Modifyability: Porting the system to a different setting, like becoming more active, should take less than 1 week of work for a developer, disregarding UI changes.
 \end{itemize}
 
+We will decompose our system in logical components, step by step, trying to optimally tackle these different quality attributes.
 
-\subsection{The decomposition step by step}
+\subsection{ADD0}
+At the highest level, this is just one black box, handling all the logic.
 
-We will decompose our system in logical components, step by step, trying to optimally tackle the different quality attributes listed above.
+\subsection{Decomposition 1}
+For the first decomposition, we want to separate the main functionalities into the different components.
+Looking at the quality attributes, we chose the system scalability as the main driver for this decomposition.
+The usability and accuracy quality attributes, can then be tackled more locally in the sub-components that handle the user interaction, the intervention selection and questionnaire building respectively.
+The modifyability of our system, allowing us to port to different settings is aimed at changes in the determinants and possible interventions.
+Therefore, it is again the subcomponents of our system handling this logic that should be made modifyable in this respect.
+
