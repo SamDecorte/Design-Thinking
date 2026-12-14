@@ -22,11 +22,10 @@ Based on our three main use cases:
 We will decompose our system in logical components, step by step, trying to optimally tackle these different quality attributes.
 
 \subsection{ADD0}
-At the highest level, this is just one black box, handling all the logic.
+At the highest level, this is just one black box, handling all the logic. Only gathering data from external systems, but no outgoing results.
 
 \subsection{ADD1}
-For the first decomposition, we want to separate the main functionalities into the different components.
-Looking at the quality attributes, we chose the system scalability as the main driver for this decomposition.
+For the first decomposition, we chose the system scalability as the main driver for this decomposition.
 The usability and accuracy quality attributes, can then be tackled more locally in the sub-components that handle the user interaction, the intervention selection and questionnaire building respectively.
 The modifyability of our system, allowing us to port to different settings is aimed at changes in the determinants and possible interventions.
 Therefore, it is again the subcomponents of our system handling this logic that should be made modifyable in this respect.
@@ -70,15 +69,15 @@ The DeterminantEstimatorAndSignaller should now indicate if this intervention is
 Upon which the planner will then publish a message to the InterventionNeeded topic, which will be processed by the InterventionSelector component.
 
 \textbf{Interfaces:}
-The broker provides publish and subscribe interfaces for the following components:
 \begin{itemize}
-    \item UserInteraction
-    \item ExternalDataCollector
-    \item DeterminantEstimatorAndSignaller
-    \item InterventionSelector
+    \item provides Publish:NewData, used by UserInteraction and ExternalDataCollector
+    \item provides Publish:UpdatePlanner, used by DeterminantEstimatorAndSignaller
+    \item provides Publish:NewIntervention, used by InterventionSelector
+    \item requires Subscribe:NewData, implemented by DeterminantEstimatorAndSignaller
+    \item requires Subscribe:NewInterventionNeeded, implemented by InterventionSelector
+    \item requires Subscribe:NewIntervention, implemented by UserInteraction
 \end{itemize}
-
-Further details about the specific interfaces and passed message data will be described in the next sections of the respective components.
+Further details about the specific interfaces and passed message data will be described in the sections of the respective components.
 
 \subsubsection{UserInteraction}
 This component is responsible for the interaction with the user:
@@ -87,10 +86,10 @@ This component is responsible for the interaction with the user:
     \item Contains all the logic, functionality and features needed to deliver all possible interventions. The received intervention messages then specify how they should be delivered: the used features, and the content. 
     \item Gathers and saves the input from the user in response to the delivered interventions. This input is then published to the NewData topic, which will be processed by the DeterminantEstimatorAndSignaller component.
 \end{itemize}
-\textbf{Interfaces:} This component has two interfaces:
+\textbf{Interfaces:}
 \begin{itemize}
-    \item Publish:NewData, to publish messages on the NewData topic to the broker
-    \item Subscribe:NewIntervention, to subscribe and receive messages on the NewIntervention topic from the broker
+    \item requires Publish:NewData, to publish messages on the NewData topic to the broker
+    \item provides Subscribe:NewIntervention, to receive messages on the NewIntervention topic from the broker
 \end{itemize}
 
 \subsubsection{ExternalDataCollector}
@@ -104,14 +103,77 @@ Which are in our case:
 But this list should possibly be extended in the future. The component should be made modifyable, and easily allow other data sources in the future to be added to the framework for later processing.
 This will be tackled in a further decomposition.
 
-The input data from these external systems is gathered through their respective APIs. 
+The input data from these external systems is then communicated via their respective APIs. 
 The data is then processed and compacted into a package with only necessary data for our determinant updates. 
 These packages are then published as messages to the NewData topic.
 
 \textbf{Interfaces:}
 \begin{itemize}
-    \item Publish:NewData, which allows this component to publish messages on the NewData topic to the broker
-    \item ExternalData, which gathers the interfaces it should provide to the outside data sources.
+    \item requires Publish:NewData, which allows this component to publish messages on the NewData topic to the broker
+    \item provides ExternalData, which gathers the interfaces it provides to the outside data sources.
+\end{itemize}
+
+\subsubsection{DeterminantEstimatorAndSignaller}
+This component has the following responsibilities:
+\begin{itemize}
+    \item Process the published packages on the NewData topic. This is done as follows:
+    \begin{enumerate}
+        \item Receive the NewData message, which is dedicated to one specific user.
+        \item Read the user profile data from the persistence manager.
+        \item Use deticated model for type of NewData packet, to update the determinants of the user.
+        \item Write back the updated determinants to the user profile. And extra data about the delivered interventions which can is packaged in the NewData messages from the UserInteraction component.
+        \item Based on the updated determinants, predict when the next intervention will be needed and publish this to the UpdatePlanner topic.
+    \end{enumerate}
+    \item Using the updated determinants of the user, and the used interventions read from the profile history, the component updates the global effectiveness statistics of the used interventions:
+    \begin{enumerate}
+        \item Read intervention stats from the persistence manager.
+        \item For the used interventions since the previous determinant update, update their performance stats on effectiveness at updating their goal determinants.
+        \item Write back updated statistics to the persistence manager.
+    \end{enumerate}
+\end{itemize}
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Subscribe:NewData, to receive NewData messages from the broker
+    \item requires Publish:UpdatePlanner, to publish the predicted intervention timings on the UpdatePlanner topic to the broker
+    \item requires Read+Write:InterventionStats, to read and write global intervention stats to the PersistenceManager
+    \item requires Read+Write:UserProfile, to read and write individual user profiles from and to the PersistenceManager
+\end{itemize}
+
+\subsubsection{InterventionSelector}
+This component does the following
+\begin{enumerate}
+    \item Receives a message on the topic NewInterventionNeeded, indicating an intervention is needed for a specific user
+    \item Reads the user profile and determinants from the persistence manager.
+    \item Reads the set of possible Interventions from the database with their performance stats
+    \item Based on this data it selects a correct intervention.
+    \item Questionnaires are also classified as interventions, in which case the module reads the list of possible questions from the PersistenceManager
+    \item The intervention is selected or the questionnaire is built.
+    \item It publishes the intervention to the NewIntervention topic on the broker.
+\end{enumerate}
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Subscribe:InterventionNeeded, to receive InterventionNeeded topic messages from the broker
+    \item requires Publish:NewIntervention, to publish messages to the NewIntervention topic on the broker
+    \item requires Read:UserProfile, to read the user profile data from the persistence manager
+    \item requires Read:Allinterventions, to read the list of possible interventions from the persistence manager
+    \item requires Read:AllQuestions, to read the list of possible questions from the persistence manager.
+\end{itemize}
+
+\subsubsection{PersistenceManager}
+This component stores the following data:
+\begin{itemize}
+    \item User profile data: a database with all the information we want to track for a specific user. Among which: their determinants, preferences, and delivered intervention history 
+    \item The database of possible interventions the system can use, along with their performance statistics and delivery specifications
+    \item The database of possible questions we can use for our questionnaires.
+\end{itemize}
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Read+Write:UserProfile, allows reading and/or writing of the user profiles 
+    \item provides Read+Write:InterventionStats, allows reading and/or writing of the intervention stats
+    \item provides Read:AllInterventions, allows reading of the list of possible interventions
+    \item provides Read:AllQuestions, allows reading of the list of possible questions.
 \end{itemize}
 
 \subsubsection{How the publish/subscribe broker pattern handles scalability towards high load}
