@@ -246,16 +246,16 @@ Receives location data and preprocesses this for location based determinant upda
 Interfaces:
 \begin{itemize}
     \item provides LocationData to receive data from a location data source
-    \item requires LocationPackage, to pass a LocationPackage to the DataController
+    \item requires ControllerPackage, to pass a LocationPackage to the DataController
 \end{itemize}
 
 
 \subsubsection{HeartrateAdapter}
-Receives heart rate data from wearables and preprocesses this for Calendar based determinant updating.
+Receives heart rate data from wearables and preprocesses this for heart rate based determinant updating.
 Interfaces:
 \begin{itemize}
     \item provides WearableData to receive data from wearables
-    \item requires HeartRatePackage to pass a Heartrate data packages to the DataController
+    \item requires ControllerPackage, to pass a HeartratePackage to the DataController
 \end{itemize}
 
 
@@ -264,14 +264,14 @@ Receives Calendar data and preprocesses this for Calendar based determinant upda
 Interfaces:
 \begin{itemize}
     \item provides CalendarData to receive data from the user calendar data source
-    \item requires CalendarPackage to pass a CalendarPackage to the DataController
+    \item requires ControllerPackage, to pass a CalendarPackage to the DataController
 \end{itemize}
 
 \subsubsection{DataController}
 Performs aggregation of the packages from different input adapters, and publishes the data to the broker.
 Interfaces:
 \begin{itemize}
-    \item provides ControllerPackage, this interface fits into to the different required interfaces LocationPackage, HeartratePackage, CalendarPackage. As they all are able to communicate with the ControllerPackage interface.
+    \item provides ControllerPackage, which is required by all input adapters. They use it to pass their data packages, such as a LocationPackage, HeartratePackage or CalendarPackage, to the DataController.
     \item requires Publish:NewData to publish the aggregated data packets on the NewData topic to the broker.
 \end{itemize}
 
