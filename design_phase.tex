@@ -324,17 +324,26 @@ Interfaces:
     \label{fig:add2-interventionselector-pipelines}
 \end{figure}
 
-The quality attribute driving this decomposition is the accuracy of the chosen intervention.
+The InterventionSelector, as the name implies, selects the right interventions based on the determinants.
+A questionnaire is a type of intervention as well, and can also be selected by the InterventionSelector.
+The decomposition of this component is thus driven by the two accuracy quality attributes:
+\begin{enumerate}
+    \item The accuracy of the selected interventions.
+    \item The accuracy of the questionnaire with a reduced set of questions.
+\end{enumerate}
 
-To achieve this, the pipes and filters design pattern is used. This pattern can allow interventions to be chosen in a structured way.
+To achieve this, the pipes and filters design pattern is used. 
+We have two different pipelines, one for the intervention selection, and another pipeline to select the questions in case the chosen intervention is a questionnaire. 
+
 The pipeline architecture could allow for other filters to be substituted, changed in order, or added, if needed, supporting the modifiability quality attribute too.
 
 \Cref{fig:add2-interventionpipeline} shows the decomposition.
 The component subscribes to the NewInterventionNeeded channel, which triggers the system to look for an intervention.
-When the system is triggered, the current state of the determinants is first fetched, through the Read:UserProfile interface. The EventRouter then passes these determinants to either the QuestionnairePipeline or the GenericInterventionPipeline, depending on what type of intervention was requested by the trigger.
-The pipeline then selects an intervention, which is passed to the InterventionPublisher, which then publishes that intervention.
+When the system is triggered, the current state of the determinants of the user is fetched, through the Read:UserProfile interface. 
+The EventRouter then passes these determinants to either the QuestionnairePipeline or the GenericInterventionPipeline, 
+after deciding if a Questionnaire or other Intervention is needed.
 
-The questionnaire, although also an intervention, is split from the other interventions because it requires a fundamentally different way of handling: selecting a subset of questions, rather than selecting one intervention.
+The pipelines then further select an intervention, or build a questionnaire, which are passed to the InterventionPublisher, which then publishes that intervention.
 
 A disadvantage of this design is that for every intervention trigger, all determinant values and all questionnaire questions or interventions need to be fetched, potentially requiring a lot of data.
 But this design is needed to support the modifiability of the system, and refetching the determinants makes sure that the most current determinants are used, such that the most relevant intervention at this moment can be chosen, improving the accuracy of the chosen intervention.
