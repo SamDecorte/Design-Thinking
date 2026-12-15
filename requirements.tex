@@ -1,0 +1,567 @@
+\section{Requirements}
+
+% A Requirements chapter that contains the following topics. Make sure you add motivation for the choices you made. The chapter should be self-explanatory so another developer can estimate the cost and time needed for such a project. 
+% - An ordered use case list with the different columns (number, name, involved actors, priority, complexity, frequency)
+% - The detailed explanation of all your use cases in your use case list, including a description of the use case and a discussion why these use cases received this priority/complexity/frequency
+% - A use case diagram of all the mentioned use cases and involved actors.
+% - A conclusion discussing which 3 use cases were chosen to be detailed further and why
+% - The two most important quality attributes on system-level and the two accompanying quality attribute scenarios, together with a motivation of the choices made.
+% - For each of your three most important use cases: 
+%   - A completed use case scenario template
+%   - A black-box sequence diagram (can be split up over several pages if needed, make sure to clearly state this)
+%   - The selected quality attribute + motivation + quality attribute scenario
+%   - Mock-ups for the use cases
+
+
+\subsection{Definitions}
+
+First, some terms used in this section need to be defined.
+
+% \textbf{"As a smoker I can communicate".} This communication can be done through a chatbot or questionnaire. For short questions/updates, a yes/no one-press notification could be implemented.
+
+\textbf{HAPA.} The "Health Action Process Approach" is a behavior change model that proposes two phases. The first phase, the motivational phase, works on creating intentions. We are including action planning and coping planning in this stage. The second phase, the volitional phase, works on acting out the new behavior and on actively maintaining the new behavior, including how to recover from a slip-up.
+
+\textbf{Determinant.} These are barriers or facilitators to achieving a certain goal. One example is "beliefs about capabilities".
+
+\textbf{BCT.} A \ac{bct} is a specific technique or action that the user can take, that changes one or more determinants. One example is "behavioral practice/rehearsal", that targets the "beliefs about capabilities" determinant.
+
+\textbf{"Phase in the stopping process".} Determined by the HAPA plan. Phases go from building motivation to sticking to the changed behaviour. These are used to define goal determinants: what needs to change for the user to progress. In the motivational phase, a possible determinant can be "optimism", where the system would aim to keep the user optimistic about their process. 
+
+\textbf{Features.} A feature is an interface in the app meant as a component for interventions to instantiate and use.
+
+\begin{itemize}
+  \item There exist static/visual features, such as a planner in the app, or an informative page where the user can see their health progress.
+  \item Conversely, there are more "background" features, like sending a notification, to start a conversation with a chatbot, or distract the user using a song.
+\end{itemize}
+
+\textbf{Intervention.} This is a specific task that can be given to the user. It is a concretization of a specific \ac{bct}, and is aimed to change specific determinants. While a feature provides the interface a user interacts with, the intervention itself defines the core message.
+
+For example, "Have a chat with the chatbot to motivate the user" is an intervention that uses the "chatbot" feature.
+
+% -	Difference features/interventions: 
+% o	Features in the app, such as a chatbot, or the ability of showing a picture
+% o	Interventions: delivered through features, to change the determinants
+% -	Have a chat with the chatbot to motivate the user
+% -	Have a chat with the chatbot to plan coping strategies
+% -	Showing a picture of the recovering lungs, possibly after a notification.
+
+\textbf{A completed intervention.} This defines what 'completed' means for every intervention. For example, some interventions are completed when the user looks at them for 20 seconds, others are completed when the user clicks on the notification. Because a complete-criterion is defined for every intervention, it is possible to check whether the intervention has had its intended effect. 
+
+\textbf{"What interventions work best for me".} This is defined as what intervention the system decides will work best. The best fit is taken, considering the user profile and what the literature says works best for the user's profile. Feedback and statistics from other users are also taken into account when determining what feature works.
+
+\textbf{"What interventions are my preferences".} Chosen interventions based on what we learned about the user in the questionnaire chats or yes-no notifications. These preferences are different from the determinants described earlier, in that preferences are more personal, such as: "this user does not like notifications".
+
+\textbf{Visual features.} These are features that can be displayed to a user, i.e. non-background features. For example, a message saying “Make a planning; what will you do when you crave a cigarette?”.
+
+% \textbf{"I can give feedback"} = again, in the app there has to be a space to give/update your preferences
+
+% \textbf{"Framework as a developer"} On a higher level, the smoke-stop is a specific application using the bigger framework we are designing. This framework can be re-used in other contexts, that also require behavior change. with e.g. the implementation of different BCTs and/or features
+
+\textbf{JITAI.} The literature often discusses “just-in-time interventions”. This term will be avoided, as it is too broad and caused confusion in the group. When talking about adaptive interventions and when necessary, it will be explained exactly what inputs the intervention gets, and what it “adapts” (e.g. personalizing a notification message).
+
+
+\subsection{Use cases}
+
+The use cases shown in \Cref{tab:use-cases-full} were developed in the requirements phase.
+The actors interacting with the system are
+\begin{itemize}
+  \item the smoker, i.e. the end users of the app;
+  \item the developers of the app, who are not directly end users;
+  \item researchers in the field of behavior change.
+\end{itemize}
+
+\Cref{fig:use-case-diagram} shows the full use case diagram. The three most important use cases are shown in bold.
+
+% Please add the following required packages to your document preamble:
+% \usepackage{booktabs}
+% \usepackage{longtable}
+% Note: It may be necessary to compile the document several times to get a multi-page table to line up properly
+\begin{longtable}{@{}lp{6.5cm}lllp{2.5cm}@{}}
+\caption{Use case list}
+\label{tab:use-cases-full}\\
+\toprule
+Nr &
+  Name &
+  Actor(s) &
+  Priority &
+  Complexity &
+  Frequency \\* \midrule
+\endfirsthead
+%
+\endhead
+%
+\bottomrule
+\endfoot
+%
+\endlastfoot
+%
+\textbf{1} &
+  \textbf{As a smoker I can continually communicate my situation, in order to determine my phase in the stopping process, by answering a selection of questions from the original questionnaire.} &
+  \textbf{Smoker} &
+  \textbf{High} &
+  \textbf{High} &
+  \textbf{Once a day} \\
+2 &
+  As a smoker I can communicate my personal preferences to the system. &
+  Smoker &
+  Medium &
+  Medium &
+  Once a day \\
+3 &
+  As a smoker, I can give feedback on received interventions/notifications. &
+  Smoker &
+  Medium &
+  Medium &
+  Once a day \\
+4 &
+  As a smoker, I can log a craving and/or smoked cigarettes. &
+  Smoker &
+  Medium &
+  Low &
+  Multiple times a day \\
+\textbf{5} &
+  \textbf{As a smoker, I can receive adaptive interventions, which means different types on different times, based on my context. This context includes the current phase, the user preferences, and the feedback the user gave.} &
+  \textbf{Smoker} &
+  \textbf{High} &
+  \textbf{High} &
+  \textbf{Multiple times a day} \\
+6 &
+  As a smoker, I can see what phase I'm in. &
+  Smoker &
+  Low &
+  Low &
+  Once a week \\
+7 &
+  As a smoker, I can find my active visual features. &
+  Smoker &
+  Low &
+  Low &
+  Once a week \\
+8 &
+  As a developer, I can easily add new features to the framework and update existing features. &
+  Developer &
+  Medium &
+  Medium &
+  Once a month \\
+9 &
+  As a developer, I can easily add new interventions, linked to features, and defined with their active BCTs and preference conditions. &
+  Developer &
+  Medium &
+  Medium &
+  Once a month \\
+\textbf{10} &
+  \textbf{As a developer, I can easily use the same framework, for a similar app in a different context (e.g. smoking, alcohol, drugs).} &
+  \textbf{Developer} &
+  \textbf{High} &
+  \textbf{High} &
+  \textbf{Once} \\
+11 &
+  As a smoker, I can decide which directly identifying personal data I give access to. I can revoke this access at any time. &
+  Smoker &
+  Medium &
+  Medium &
+  At least once, otherwise on request of the user \\
+12 &
+  As a smoker, I can request to remove my personal information whenever I want. &
+  Smoker &
+  Medium &
+  Medium &
+  On request of the user \\
+13 &
+  As a researcher I can see performance statistics on interventions in different user profiles. &
+  Researcher &
+  Low &
+  Low &
+  Once a week \\
+14 &
+  As a smoker, I can allow the use of personal data, like wearable and location. I can revoke this access at any time. &
+  Smoker &
+  Medium &
+  Medium &
+  At least once, otherwise on request of the user \\* \bottomrule
+\end{longtable}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{req_use-case-diagram.png}
+    \caption{Use case diagram}
+    \label{fig:use-case-diagram}
+\end{figure}
+
+
+
+\subsection{Use case discussion}
+
+Here, each use case is discussed in detail.
+
+\textbf{UC 1.} As interventions are published, the app needs to have feedback on how well the interventions worked.
+This use case covers the central feedback component of the system, requiring a high priority.
+This comes with high complexity, as there are several systems needed to support it, including determinants, questionnaires targeting specific determinants, intervention phases, and personalization.
+To keep the determinants up-to-date, the questionnaires should be filled in regularly.
+
+Interventions are not the only way a user can update the system. Use cases 2--4 cover alternative ways to interact. As they are alternative ways rather than the primary way to interact, they all get medium priority.
+
+\textbf{UC 2.} As personal preferences need to be taken into account to allow for personalized interventions, the user should be able to communicate these.
+This case is medium complexity, only needing determinants to be implemented.
+The user should be able to update their preferences any time, meaning a daily frequency was chosen.
+
+\textbf{UC 3.} The user should be able to give feedback on specific interventions, for example when an intervention was unwarranted or inappropriate.
+This use case only needs feedback on interventions to be implemented, giving it a medium complexity. The user should be able to give feedback any time.
+
+\textbf{UC 4.} An alternative way to give the system feedback on the effectiveness of interventions, is by communicating how many cravings have passed and how many cigarettes have been smoked.
+The system needs feedback on interventions to be implemented, giving it a medium complexity.
+
+\textbf{UC 5.} Delivering interventions is a core part of the system, giving this use case a high priority.
+This also needs several systems to be implemented, including interventions, determinants, intervention phases, and feedback on interventions, giving this a high complexity.
+Some interventions require a fast response time, e.g. interventions responding to a craving increase. This can happen at any time, thus this use case has a high frequency of use.
+
+\textbf{UC 6.} Through feedback on the prototype, it was determined that some users would want to see how much progress they have made. This use case was added to allow this.
+This was not a heavily requested feature and is not essential to the system, thus requiring only a low priority.
+Frequent use of this feature is not expected, as the phase will not update often.
+Complexity is estimated to be low, as it only requires intervention phases.
+
+\textbf{UC 7.} This use case was added in the same vein as use case 6, added because of user feedback.
+As slow interventions do not update often, the frequency of use was estimated to be weekly.
+This use case is just a visualization of the intervention system, meaning its complexity to implement is low.
+As frequency of use is expected to be low, the priority has been set to low.
+
+\textbf{UC 8.} To allow future-proofing of the app, the intervention and determinant systems should be easy to update or change.
+This is not expected to happen often, but does require the system to be modifiable, resulting in a medium complexity. 
+It is set to a medium priority as it is not core to the system, but still is important.
+
+\textbf{UC 9.} This use case can be seen as an extension of use case 8. Not only do features need to update, but it should be possible to add or modify specific interventions.
+For similar reasons as in use case 8, the frequency of use is set to monthly, the complexity is estimated as medium, and the priority is set to medium.
+
+\textbf{UC 10.} As an extension on top of use case 8 and 9, interventions should be usable in a different context.
+This use case was added because interventions and the psychology behind them are not limited to smoking and are applicable in a broader sense.
+As this use case requires modifiability and because it touches many components (interventions, feedback on interventions, and determinants), it is marked as high complexity.
+This use case makes the app more generic, making it usable in broader contexts and thus helping a larger group of users. For this reason, it has been marked high priority.
+New contexts are expected to be added only very infrequently.
+
+\textbf{UC 11.} This use case was added as the system handles sensitive user data and therefore needs to comply with \ac{gdpr}.
+This requires some complexity, as missing data may make it impossible to reliably update certain determinants, which the system should be able to handle gracefully.
+As the system should already be flexible given the previous use cases, the complexity of adding this is estimated to be medium.
+\ac{gdpr} compliance is not optional, but is also not the main focus for a prototype. Its priority has thus been set at medium.
+
+\textbf{UC 12.} Again, this use case was added to be able to comply with \ac{gdpr}.
+Due to the same reasons listed in use case 11, this is estimated to be of medium complexity and has a medium priority.
+Requesting the deletion of personal data should be possible at any time.
+
+\textbf{UC 13.} As the app is applicable for a large audience and has flexibility in its interventions, it can be very useful for researchers to be able to use the app for large scale studies.
+Implementing this use case is estimated to be of low complexity, as it only requires visualization of the internal feedback on interventions component.
+(Slow) determinants do not change often, so its expected frequency of use is low.
+Supporting researchers is not a primary goal of this system, so the priority has been set to low.
+
+\textbf{UC 14.} This use case was also added to comply with \ac{gdpr}. This use case differs from use case 11 as it concerns data that does not identify a person directly, but should still be protected as it can still identify a person.
+The priority is set to medium as the app must comply with \ac{gdpr}. Allowing the system to work with only partial data requires the system to be flexible and requiring a medium complexity, as stated earlier.
+
+
+
+\subsection{Most important use cases}
+
+The most important use cases are UC1, UC5, and UC10.
+
+UC1 allows the app to be scientifically based, making it possible to learn from mistakes and therefore setting it apart from the existing apps on the market.
+
+UC5 encompasses the absolute core functionality of the system. Interventions should be relevant to the user and their situation, in order to optimize the effectiveness of the interventions.
+
+UC10 was selected because it allows the app to have a much broader impact than if it would be limited to only smoking, and in turn, would allow more people to receive guidance.
+As a side effect, allowing flexibility makes the app easier to maintain.
+
+Together, these three use cases encompass the core of what the app should need to accomplish to be effective.
+
+UC13 was not chosen to be included, as it is of low priority. Helping researchers is not a primary focus for this prototype.
+
+
+
+
+\subsection{System-level quality attributes}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{qa1-template.png}
+    \caption{QAS1: Scalability}
+    \label{fig:qa1-template}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{qa2-template.png}
+    \caption{QAS2: Usability}
+    \label{fig:qa2-template}
+\end{figure}
+
+The most important quality attributes that were identified are (i) scalability and (ii) usability. Their quality attribute scenarios are shown in \Cref{fig:qa1-template} and \Cref{fig:qa2-template} respectively.
+
+As the system is able usable for a wide range of users (see UC10, UC13, UC5), the app should scale well. The target group size estimate in \Cref{sec:SOTA} was used to determine how well the system should scale.
+
+No slowdown means that the chatbot still responds in a timely manner, and interventions get pushed within an acceptable timeframe.
+Large slowdowns make the app more frustrating to use, in turn impacting the app's usability.
+
+To keep users engaged, the app should be usable and not get into the users' way. This limits frustration and makes the app more approachable to new users. 
+The System Usability Scale \cite{SystemUsabilityScale2026} is a metric that allows the usability to be measured (subjectively) and can therefore be used in this context.
+
+Unfortunately,the literature does not discuss the timescale on which interventions should be pushed.
+
+Additionally, the app must not spam users with notifications as that makes the experience of using the app bad.
+
+Security was considered as an important system-level quality attribute due to the need for \ac{gdpr} compliance (see UC11, UC12, UC14). However, as this is required for every application that handles user data (and thus not specific to this app), scalability was chosen in its place.
+
+
+
+
+\subsection{Use case 1}
+
+\Cref{tab:uc1-scenario} shows a detailed overview of the first use case. The initial trigger is assumed to come from the system itself, rather than coming from user initiative.
+
+\Cref{fig:uc1-black-box} shows the black box sequence diagram for this use case, where \Cref{fig:uc1-black-box-a} shows the normal flow, and \Cref{fig:uc1-black-box-b} shows the alternative flow where the user did not engage.
+
+The quality attribute associated with this use case is the accuracy of the determinant estimation given the user's questionnaire answers, and its quality attribute scenario is shown in \Cref{fig:qa3-template}.
+
+The accuracy quality attribute was chosen because the system relies on the determinants being accurate. Wrong determinant values would mean that incorrect interventions will be shown.
+
+The quality of the determinant estimation will be assessed by giving the user a full questionnaire (as found in the literature), rather than a subset, during the testing phase. For the full questionnaire, it is assumed that the determinants can be perfectly recovered.
+As such, comparing the results of the full questionnaire versus the results of a subset of that questionnaire, the accuracy of the determinant estimator can be measured.
+
+Additionally, partial questionnaires should be completable within six minutes, as not to annoy the user with long questionnaires or chatbot conversations, as this was found to be a problem through the feedback on the prototype.
+
+This does mean there is a tradeoff between how fast the determinants can update versus how many questions a user wants to complete, and wether a user wants to fill in questionnaires daily or weekly.
+
+% Please add the following required packages to your document preamble:
+% \usepackage{booktabs}
+% \usepackage{xltabular}
+% Note: It may be necessary to compile the document several times to get a multi-page table to line up properly
+\begin{xltabular}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\caption{Use case 1}
+\label{tab:uc1-scenario}\\
+\toprule
+Use case ID &
+  1 \\* \midrule
+\endfirsthead
+%
+\endhead
+%
+\bottomrule
+\endfoot
+%
+\endlastfoot
+%
+Use case name &
+  As a smoker I can continually communicate my situation, in order to determine my phase in the stopping process, by answering a selection of questions from the original questionnaire. \\
+Description &
+  As the smoker follows the interventions given by the system, their phase will need to be continuously updated. This happens via periodic chatbot conversations (or other methods of re-evaluation). The chatbot will have an underlying list of questions based on the determinants that have to be assessed for the current phase. \\
+Actors &
+  Smoker \\
+Trigger &
+  The system suggests daily (or weekly) discussion with the app. This use case is triggered when the user clicks on the notification or opens the app. \\
+Preconditions &
+  Onboarding is done. User app account is active. \\
+Postconditions &
+  The smoker's internal profile gets updated with the new state. \\
+Normal flow &
+  The user gets a notification asking if they're ready for their weekly conversation. The user clicks on the notification, or opens the app, and completes the full conversation. Step by step:\newline 1) The system knows it's time for a periodic update of your status in the process, so sends out a notification to the user to answer a couple of questions.\newline 2) The user receives this notification, and if they choose to, they answer the questions (the user could have also choose not to open the notification).\newline 3) The system uses the returned information (whether the answers were provided or not). Even if no questions were answered, this is still useful for the system to update the user profile and their status in the stopping process. \\
+Alternative flows &
+  The user ignores the notification, and the conversation gets postponed to a later date (or until the next week). The user state is updated with the fact that the user did not engage. \\
+Exceptions &
+  The user stopped the conversation before the full questionnaire could be filled in. In this case, only a partial answer to the questionnaire is sent to the system. \\
+Includes / extends &
+  Update the user profile \\
+Priority &
+  High \\
+Frequency of use &
+  Once a day \\
+Complexity &
+  High \\* \bottomrule
+\end{xltabular}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \includegraphics[width=1\textwidth]{req_uc1-bb-a.png}
+        \caption{Normal flow}
+        \label{fig:uc1-black-box-a}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \includegraphics[width=1\textwidth]{req_uc1-bb-b.png}
+        \caption{Alternative flow}
+        \label{fig:uc1-black-box-b}
+    \end{subfigure}
+    \caption{UC1 black-box sequence diagram}
+    \label{fig:uc1-black-box}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{qa3-template.png}
+    \caption{QAS3: Accuracy of determinant estimation}
+    \label{fig:qa3-template}
+\end{figure}
+
+
+
+
+\subsection{Use case 5}
+
+Use case 5 is summarized in \Cref{tab:uc2-scenario}. The trigger could be any determinant: this use case does not differentiate slow determinants from fast determinants.
+The system should suggest the most relevant intervention(s), given the user's preferences and current state.
+
+The intervention is logged, such that the system can keep track of user feedback on all suggested interventions. Through the questionnaires, the system can detect what interventions worked and which did not, allowing the system to learn from past experience and further personalize the app.
+Even in the exception path, the system should log that the intervention was not completed, and can learn from this.
+
+An intervention is said to be completed if a user activated the completion criterion for that intervention, meaning it had the intended effect. The specific completion criterion differs per intervention.
+For example, when a reminder to walk has been sent, the intervention is considered completed if (i) the location data changed, or (ii) there is no location data available, but the user clicked on the notification.
+
+A black box sequence diagram is shown in \Cref{fig:uc2-black-box}. In this example, the trigger comes from an external system, such as location data, that updates the craving risk determinant.
+As a result, the system decides it should send an intervention. It then stores the result of that intervention.
+
+The quality attribute associated with this use case is the accuracy of the delivered intervention. The scenario is shown in \Cref{fig:qa4-template}.
+This is measured with the completion rate of interventions; if an intervention was suggested at the wrong time, or the wrong intervention was delivered, the completion rate is assumed to go down.
+Thus, intervention completion rate is used as a proxy for intervention relevancy.
+
+In \cref{sec:SOTA}, it was shown that about 60\% of pushed messages were actually viewed, but this does not mean that the suggestions were actually followed though with. As such, a completion rate of 50\% was chosen.
+
+The need for accuracy conflicts with the need for user privacy (UC11, UC12, UC14); with less data, determinants cannot be estimated as accurately.
+Additionally, user data should be kept only when strictly needed (see \Cref{sec:SOTA}), meaning long histories of data should not be used unless absolutely necessary for the function of the system.
+
+% Please add the following required packages to your document preamble:
+% \usepackage{booktabs}
+% \usepackage{xltabular}
+% Note: It may be necessary to compile the document several times to get a multi-page table to line up properly
+\begin{xltabular}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\caption{Use case 5}
+\label{tab:uc2-scenario}\\
+\toprule
+Use case ID &
+  5 \\* \midrule
+\endfirsthead
+%
+\endhead
+%
+\bottomrule
+\endfoot
+%
+\endlastfoot
+%
+Use case name &
+  Interventions \\
+Description &
+  As a smoker, I can receive adaptive interventions (which are an implementation of a feature, e.g. a notification), which means different types on different times, based on my context. This context includes the current phase, the user preferences, and the feedback the user gave. \\
+Actors &
+  Smoker \\
+Trigger &
+  The system detects that an intervention is required. \\
+Preconditions &
+  1) The onboarding questionnaire has been filled in, the system has chosen active determinants to focus on, and the app is active.\newline 2) The context is right (e.g. location is known to be a trigger, or the user is currently in the motivational phase, and the user needs to make a coping plan). \\
+Postconditions &
+  The system has delivered and logged the intervention. \\
+Normal flow &
+  1) The system checks periodically every user. The system gathers the user information (the user profile, i.e. slow determinants, and live information, i.e. fast determinants) and runs its algorithm to determine if an intervention is required.\newline 2) If no intervention is required, do nothing. Otherwise, the system needs to determine which intervention to send to the user. It does this by checking which phase the user is in, what their preferences are, and live information.\newline 3) If an intervention is required, the system sends a notification to the user.\newline 4) The user interacts with the intervention and completes it, e.g. builds a coping plan.\newline 5) The system logs the used intervention. \\
+Alternative flows &
+   \\
+Exceptions &
+  User ignores the notification, or does not complete the intervention. Ideally, the smoker updates the app on why they didn't follow the advice. This information should be logged by the system. \\
+Includes / extends &
+  Receive intervention \\
+Priority &
+  High \\
+Frequency of use &
+  Multiple times a day \\
+Complexity &
+  High \\* \bottomrule
+\end{xltabular}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{req_uc2-bb.png}
+    \caption{UC5 black-box sequence diagram}
+    \label{fig:uc2-black-box}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{qa4-template.png}
+    \caption{QAS4: Accuracy of delivered intervention}
+    \label{fig:qa4-template}
+\end{figure}
+
+
+
+
+\subsection{Use case 10}
+
+\Cref{tab:uc3-scenario} shows a detailed overview of the last use case.
+Developers should be able to adapt and extend the existing framework, including features, interventions, BCTs, and determinants, such that the app works in a new context.
+% To achieve this, the developer needs to add the new interventions that apply to the new context, and be able to link the intervention to (existing) features and determinants.
+The developer should not have to change the core logic, for example the extraction of determinants, handling user preferences, intervention selection, learning user preferences, and learning intervention efficacy.
+
+To achieve this, the framework should be sufficiently flexible. The core logic should be separated from the interventions themselves.
+
+A use case diagram of this workflow is shown in \Cref{fig:uc3-black-box}.
+
+The quality attribute associated with this use case is modifiability. Its scenario is shown in \Cref{fig:qa5-template}. This use case is not immediately user-facing, and there is no expectation of user friendliness in this scenario.
+Still, since the core logic does not change, adding a new intervention should be relatively easy and quick. A modification time of at most one week has been established.
+
+It is important that modifiability does not get into the way of the usability and the accuracy of the system.
+This means that abstractions have to be chosen carefully, allowing for generic systems that are not too abstract, such that it is still understandable, and allows for enough detail that accuracy is not impacted.
+
+% Please add the following required packages to your document preamble:
+% \usepackage{booktabs}
+% \usepackage{xltabular}
+% Note: It may be necessary to compile the document several times to get a multi-page table to line up properly
+\begin{xltabular}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\caption{Use case 10}
+\label{tab:uc3-scenario}\\
+\toprule
+Use case ID &
+  10 \\* \midrule
+\endfirsthead
+%
+\endhead
+%
+\bottomrule
+\endfoot
+%
+\endlastfoot
+%
+Use case name &
+  As a developer, I can easily use the same framework, for a similar app in a different context (e.g. smoking, alcohol, drugs). \\
+Description &
+  The app should be able to work for more than just smoking. Developers should be able to add interventions related to alcohol addiction, drug addiction, etc. \\
+Actors &
+  Developer \\
+Trigger &
+  A developer wants to deploy the framework in a new context, e.g. quitting alcohol instead of smoking, building a new app. \\
+Preconditions &
+  The system works in the current context, and the new context contains large similarities in goals to the current context, e.g. quitting different addictions. \\
+Postconditions &
+  The new app uses different features tailored to the new context, and possibly a different mapping between determinants, BCTs, and variations on interventions. The underlying framework can again accurately deploy the new interventions using existing features, based on the same behavior change reasoning. \\
+Normal flow &
+   1) Developer wants to implement an app with our smart intervention selection in a different context (e.g. start sporting).\newline 2) The developer has to provide interventions for the context, linking each intervention to active BCTs and goal determinants. \\
+Alternative flows &
+   \\
+Exceptions &
+  The intervention is not representable in our system. \\
+Includes / extends &
+  Receive intervention \\
+Priority &
+  High \\
+Frequency of use &
+  Once \\
+Complexity &
+  High \\* \bottomrule
+\end{xltabular}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{req_uc3-bb.png}
+    \caption{UC10 black-box sequence diagram}
+    \label{fig:uc3-black-box}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{qa5-template.png}
+    \caption{QAS5: Modifiability}
+    \label{fig:qa5-template}
+\end{figure}

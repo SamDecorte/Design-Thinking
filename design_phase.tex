@@ -21,10 +21,16 @@ Based on our three main use cases:
 
 We will decompose our system in logical components, step by step, trying to optimally tackle these different quality attributes.
 
+In this section, each decomposition level is explained in detail, starting from ADD0 (\Cref{sec:design-add0}), then ADD1 in \Cref{sec:design-add1}, then going into even further detail with ADD2 decompositions (\Cref{sec:design-add2-userinteraction}, \Cref{sec:design-add2-externaldata}, \Cref{sec:design-add2-interventionselector}).
+After that, the white box sequence diagrams are discussed and evaluated in \Cref{sec:design-whitebox}.
+Finally, \Cref{sec:design-deployment} concludes with the deployment diagram.
+
 \subsection{ADD0}
+\label{sec:design-add0}
 At the highest level, this is just one black box that interacts with the user. And gathering data from external systems.
 
 \subsection{ADD1}
+\label{sec:design-add1}
 For the first decomposition, we chose the system scalability as the main driver for this decomposition.
 The usability and accuracy quality attributes, can then be tackled more locally in the sub-components that handle the user interaction, the intervention selection and questionnaire building respectively.
 The modifiability of our system, allowing us to port to different settings is aimed at changes in the determinants and possible interventions.
@@ -205,6 +211,7 @@ As such, the messages do not get lost, while we are instantiating new instances 
 
 
 \subsection{ADD2: UserInteraction}
+\label{sec:design-add2-userinteraction}
 To tackle the usability quality attribute, we will use the model-view-controller pattern for our UserInteraction component.
 This component controls all interaction with the user and the delivery of interventions.
 
@@ -232,6 +239,7 @@ Table~\ref{tab:ui-views} gives an overview of these views.
 \end{table}
 
 \subsection{ADD2: ExternalDataCollector}
+\label{sec:design-add2-externaldata}
 We decomposed the ExternalDataCollector to tackle it's modifiability. 
 When switching towards a new setting, such as being more active, we might have to use different types of data sources that can update certain determinants.
 Secondly, now, we only have three types of data input streams: calendar, location and wearable (heartrate).
@@ -289,6 +297,7 @@ Interfaces:
 
 
 \subsection{ADD2: InterventionSelector}
+\label{sec:design-add2-interventionselector}
 
 \begin{figure}
     \centering
@@ -393,3 +402,45 @@ It has the following interfaces:
     \item requires Publish:NewIntervention, to publish the (packaged) intervention.
 \end{itemize}
 
+
+
+
+
+\subsection{White box sequence diagrams}
+\label{sec:design-whitebox}
+
+In this section, the white box sequence diagrams for the three main use cases are discussed. 
+Then, the diagrams are compared to the black box diagrams, and used to verify the component connector diagrams.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1.0\textwidth]{Design_phase/design-wb-seq1.png}
+    \caption{White box sequence diagram for use case 1}
+    \label{fig:design-wb-seq1}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1.0\textwidth]{Design_phase/design-wb-seq2.png}
+    \caption{White box sequence diagram for use case 2}
+    \label{fig:design-wb-seq2}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Design_phase/design-wb-seq3.png}
+    \caption{White box sequence diagram for use case 3}
+    \label{fig:design-wb-seq3}
+\end{figure}
+
+
+\subsubsection{Use case 1}
+
+The first sequence diagram is shown in \Cref{fig:design-wb-seq1}, for use case 1.
+
+
+
+
+
+\subsection{Deployment diagram}
+\label{sec:design-deployment}
