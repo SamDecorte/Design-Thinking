@@ -607,3 +607,33 @@ It is assumed that the developer has access to the internal PersistanceManager, 
 
 \subsection{Deployment diagram}
 \label{sec:design-deployment}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.6\textwidth]{Design_phase/design-deployment.png}
+    \caption{Deployment diagram}
+    \label{fig:design-deployment}
+\end{figure}
+
+The deployment diagram is shown in \Cref{fig:design-deployment}.
+It has three main types of devices: (i) a user's smartphone, (ii) servers used for user interaction, and (iii) servers for storage.
+
+The user interaction handles the interface into the app, so is placed on user's smartphone.
+Wearable data, location data, and others, must come from the smartphone too. Wearables can be connected to the smartphone to provide data, while for example location can come from the phone itself.
+
+This data is sent to the UserServer via TCP, as opposed to UDP, to prevent data loss. Additionally, as sensitive data is sent over the air, the datastream must be encrypted, e.g. using TLS.
+
+The UserServer is responsible for handling interventions and houses the DeterminantEstimatorAndSignaller, InterventionSelector, and Broker.
+The first two components are stateless, and can thus easily be duplicated when the user load increases.
+The broker is not stateless, as it must hold the planner component.
+
+The last server is a SingletonServer, which holds the PersistanceManager. This server type cannot be easily duplicated as it is not stateless, and duplication would require data replication between SingletonServers.
+Again, sensitive user information is sent between the UserServer and SingletonServer, meaning encryption is needed, and TCP is used for reliable data transfer.
+
+To conclude, this deployment design, with the help of a good software architecture, allows new users to be easily assigned to a UserServer.
+In case of a load increase, the UserServer can be duplicated, allowing for  scalability. However, individual users are still tied to one server, as that one server holds data from specific users (e.g. in the planner).
+
+
+As there is no data duplication across UserServers, a failure would mean a loss of data.
+Because most user data (e.g. determinants) are stored on the SingletonServer, the loss of a UserServer does not mean a total loss of data.
+The DeterminantEstimatorAndSignaller often updates the PersistanceManager when new data is received, meaning the amount of data loss is limited to the order of hours.
