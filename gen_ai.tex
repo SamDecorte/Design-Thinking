@@ -1,0 +1,80 @@
+\section{Generative AI usage}
+\label{sec:gen-ai}
+
+% Content for the generative AI usage section.
+
+\subsection{Design thinking phase}
+\label{subsec:gen-ai-design-thinking}
+
+% TODO: name the generative AI tools we used in each phase.
+In most phases of our design thinking process, we used generative AI for one main purpose: getting more creative ideas.
+The ideas themselves came from our interviews, our meetings with Geert Crombez and Arian, and the discussions within our team.
+Generative AI was used to look further than those ideas, not to replace them.
+Only in the prototype phase and for the State of the Art did we use it in a different way.
+
+\textbf{Empathize, define, ideate and test.}
+In these phases, we used generative AI as a sparring partner to broaden our own thinking.
+When we had a first set of ideas, for example possible stakeholders, HMW questions or ideas for our idea matrix (Figure~\ref{fig:idea-matrix}), we asked it for other angles or ideas that we had not thought of yet.
+This helped us to get out of our own way of thinking, which was useful when we felt stuck, such as after our first meeting with our challenger.
+We always made the decisions ourselves: an idea from generative AI was only kept if it fitted with what we had learned from the people we talked to.
+So in these phases, we used generative AI to develop and challenge our own ideas, not to generate them for us.
+
+\textbf{Prototype.}
+In the prototype phase, the role of generative AI changed.
+Our second prototype, the user interface, was first designed in Figma and then translated into an interactive web application using AI-assisted coding.
+Here, we did use generative AI to generate something: the code of the web application.
+The idea, the flow and the design of the prototype were ours, but writing the code ourselves would have taken much more time than we had in this phase.
+This is worked out as a concrete example in Section~\ref{subsubsec:gen-ai-example}.
+
+\textbf{State of the Art.}
+For the State of the Art, we used generative AI as a research tool.
+It helped us to find relevant smoking cessation apps, studies and behaviour models faster, and to get a first idea of what a paper was about.
+Generative AI can make up sources or misrepresent what a study says, so we did not use its answers directly.
+Every source in our State of the Art was looked up and checked by ourselves before we used it.
+
+\subsubsection{Example: the interactive prototype}
+\label{subsubsec:gen-ai-example}
+
+To turn our Figma design into an interactive web application, we used Claude Code, an AI coding assistant that can write and change code directly in a project.
+We gave it our Figma design and the storyboard, and asked it to build the interface step by step: the example users at the top, the sliders for the input data, the feature selection model in the middle, and the phone view on the right.
+The result is the prototype shown earlier in Figure~\ref{fig:proto1}, with an enlarged view of the feature selection model and the phone in Figure~\ref{fig:proto2}.
+
+This was not a one-shot process, but an iteration on our frontend design ideas.
+The first versions often did not match what we had in mind: Claude Code added elements we had not asked for, or changed the layout of our design.
+We rejected those versions and asked for smaller, more specific changes, one part of the interface at a time.
+Working with it also gave us new ideas for the frontend, but we only kept the ones that fitted our storyboard.
+
+To check the output, we opened the web application in the browser after every change and compared it with our Figma design.
+We then clicked through the flow of the storyboard for each example user, to make sure the prototype showed what we wanted to test with our users.
+
+\subsection{Requirements phase}
+\label{subsec:gen-ai-requirements}
+
+In the requirements phase, we hardly used generative AI.
+The use cases, the quality attributes and their scenarios, and the black box sequence diagrams were all worked out by ourselves.
+These requirements had to follow directly from what we learned in the design thinking phase, such as the feedback on our prototypes, and from the decisions we made as a team.
+Generative AI does not know these choices, so letting it write the requirements would have given general requirements instead of ours.
+We only used it now and then for idea generation, for example to check whether we had missed a possible use case.
+Those ideas were treated as suggestions: we only added a requirement when we could link it to a real need of our users.
+
+\subsection{Design phase}
+\label{subsec:gen-ai-design}
+
+In the design phase, we used generative AI mainly for explanation, not for decisions.
+When we decomposed our system, we had to choose between several design patterns.
+We used generative AI to explain the patterns we were considering, such as the publish/subscribe broker pattern, the adapter pattern, pipes and filters, and model-view-controller, and to show how each of them could be applied to our system.
+This helped us to understand the trade-offs of each pattern for our quality attributes, for example what a broker means for scalability.
+The choice of a pattern was always made by ourselves, based on the quality attribute that drove that step of the decomposition.
+
+We also used generative AI to check our designs.
+For example, we asked it to look for interfaces that were missing between our component diagrams and our sequence diagrams, or for responsibilities that were not assigned to any component.
+We treated its remarks as questions to look into, not as answers: we only changed our design after we had checked the remark ourselves.
+
+\subsection{This deliverable}
+\label{subsec:gen-ai-report}
+
+For writing this report, we mainly used generative AI for the structure of the document in \LaTeX{}.
+It helped us to make tables, insert images, build the front page and set up the bibliography.
+We also used it to correct spelling and language errors.
+The content of the report itself, our phases, findings and decisions, comes from our own work.
+After every change, we compiled the document and read the result again, to make sure nothing in the content had changed.
