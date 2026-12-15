@@ -415,12 +415,18 @@ It has the following interfaces:
 
 \subsection{DeterminantEstimatorAndSignaller}
 
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\textwidth]{Design_phase/determinantADD2.png}
+    \caption{\label{fig:ADD2determinant}ADD2 decomposition of the DeterminantEstimatorAndSignaller, uses a MicroKernel design pattern to focus on modifiability. The central DeterminantKernel handles the incoming calls, but does not depend on specific determinants or interventions, and oursources the logic to its internal servers.}
+\end{figure}
+
 The main driver behind the decomposition of the DeterminantEstimatorAndSignaller is the mmodifiability of our system.
 When we want to port our system to a different context, such as becoming more active, the used determinants might change.
 Even further, when we want to improve our system after deployment, it might be usefull to add new psychological determinants, or models that better estimate these determinants.
 We would like to do so, without having to re-write our entire DeterminantEstimatorAndSignaller.
 
-The Microkernel design pattern is well suited for this goal. We have our central DeterminantKernel which handles incoming calls, fetches user determinants, and writes back the updates.
+The Microkernel design pattern is well suited for this goal. The decomposition can be seen in Figure \ref{fig:ADD2determinant}. We have our central DeterminantKernel which handles incoming calls, fetches user determinants, and writes back the updates.
 But all determinant, and data-specific logic is handled by interchangeable internal servers.
 When the DeterminantKernel receives the data packet from the DataIntake component, 
 it fetches the UserProfile data with the current determinants from the PersistenceManager.
@@ -441,12 +447,6 @@ After updating, the DeterminantKernel passes the updated determinants and user p
     \item The GlobalStatsUpdater, which updates the global statistics on the intervention performance.
 \end{itemize}
 
-
-\begin{figure}[h]
-    \centering
-    \includegraphics[width=1\textwidth]{Design_phase/determinantADD2.png}
-    \caption{\label{fig:ADD2datacoll}ADD2 decomposition of the DeterminantEstimatorAndSignaller, uses a MicroKernel design pattern to focus on modifiability. The central DeterminantKernel handles the incoming calls, but does not depend on specific determinants or interventions, and oursources the logic to its internal servers.}
-\end{figure}
 
 \subsubsection{DataIntake}
 Receives the message on the NewData topic from the broker, it packages them, and sends them to the DeterminantKernel.
@@ -531,6 +531,58 @@ Interfaces:
     \item requires Read+Write:InterventionStats, to read and write the global intervention statistics from and to the PersistenceManager.
 \end{itemize}
 
+\subsection{ADD2: BrokerAndPlanner}
+\begin{figure}
+    \centering
+    \includegraphics[width=1.0\textwidth]{Design_phase/BrokerADD2.png}
+    \caption{ADD2 decomposition of the BrokerAndPlanner component.}
+    \label{fig:ADD2broker}
+\end{figure}
+Finally, we provide an ADD2 decomposition to clarify the internal decomposition of the BrokerAndPlanner.
+This decomposition provides little further improvements in our quality attributes. 
+But we felt clarification might be needed, as this is not a generic broker, but rather a combination of a planner component and a broker.
+The decomposition can be seen in \ref{fig:ADD2broker}.
+
+We have two components in this decomposition:
+\begin{itemize}
+    \item The Broker, which handles the main publish/subscribe broker logic, central to the scalability-based ADD1 decomposition
+    \item The planner, which allows for the special case where we need to schedule certain messages to be delivered at a later time.
+\end{itemize}
+
+
+\subsubsection{Planner}
+The Planner, which allows to schedule messages for a specific time, is needed to schedule interventions that are predicted in the future by the DeterminantEstimatorAndSignaller component. 
+This component schedules a next update by publishing a message to the UpdatePlanner topic.
+The planner then stores this message, and when the time is due, it triggers a new message to the NewData topic. This triggers a new update of determinants. 
+The DeterminantEstimatorAndSignaller should now indicate if this intervention is still needed at this time, by publishing a new message to the UpdatePlanner topic stating the current time. 
+Upon receiving this message, the planner will then publish a message to the NewInterventionNeeded topic, which will cause the InterventionSelector to select the right intervention.
+
+This flow is needed to plan interventions ahead, while still updating the determinants before the intervention is selected. 
+And it provides a final check if the planned intervention is still needed, based on current determinant state.
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item requires Publish:NewData, to publish messages on the NewData topic to the broker.
+    \item provides Subscribe:UpdatePlanner, to receive messages on the UpdatePlanner topic from the broker.
+    \item requires Publish:NewInterventionNeeded, to publish messages on the NewInterventionNeeded topic on the broker.
+\end{itemize}
+
+\subsubsection{Broker}
+The Broker component handles the main publish/subscribe broker logic. 
+Allowing the different components (the Planner included) to publish messages to topics and receive messages from subscribed topics through their respective interfaces.
+This Broker component is able to queue messages for the different topics in cases of high load, or trouble reaching components handling a message type.
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Publish:NewData, used by UserInteraction, ExternalDataCollector and the Planner
+    \item provides Publish:UpdatePlanner, used by DeterminantEstimatorAndSignaller
+    \item provides Publish:NewIntervention, used by InterventionSelector
+    \item provides Publish:NewInterventionNeeded, used by the Planner
+    \item requires Subscribe:NewData, implemented by DeterminantEstimatorAndSignaller
+    \item requires Subscribe:NewInterventionNeeded, implemented by InterventionSelector
+    \item requires Subscribe:NewIntervention, implemented by UserInteraction
+    \item requires Subscribe:UpdatePlanner, implemented by the Planner
+\end{itemize}
 
 \subsection{White box sequence diagrams}
 \label{sec:design-whitebox}
