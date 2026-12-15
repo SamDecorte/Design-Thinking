@@ -4,7 +4,7 @@ To summarize, in the requirements phase, we arrived at the following quality att
 
 Quality attributes, at the system level:
 \begin{itemize}
-    \item Scalability: as long as the total user count in Belgium is below we want to guatantee the following services: 
+    \item Scalability: as long as the total user count in Belgium is below 22000 we want to guarantee the following services: 
     \begin{itemize}
         \item Chatbot responses must be delivered within 500ms
         \item Non time sensitive interventions must be delivered within 10 minutes
@@ -14,12 +14,678 @@ Quality attributes, at the system level:
 \end{itemize}
 Based on our three main use cases:
 \begin{itemize}
-    \item Accuracy: Accuracy of reduced set questions list in the questionnaire must be at least 80\% compared to the full set of questions
-    \item Accuracy: Accuracy of chosen intervention, intervention must be completed in 50\% of sent interventions
-    \item Modifyability: Porting the system to a different setting, like becoming more active, 
+    \item Accuracy: Accuracy of reduced set questions list in the questionnaire must be at least 80\% compared to the full set of questions.
+    \item Accuracy: Accuracy of chosen intervention, intervention must be completed in 50\% of sent interventions.
+    \item Modifiability: Porting the system to a different setting, like becoming more active, should take less than 1 week of work for a developer, disregarding UI changes.
+\end{itemize}
+
+We will decompose our system in logical components, step by step, trying to optimally tackle these different quality attributes.
+
+In this section, each decomposition level is explained in detail, starting from ADD0 (\Cref{sec:design-add0}), then ADD1 in \Cref{sec:design-add1}, then going into even further detail with ADD2 decompositions (\Cref{sec:design-add2-userinteraction}, \Cref{sec:design-add2-externaldata}, \Cref{sec:design-add2-interventionselector}).
+After that, the white box sequence diagrams are discussed and evaluated in \Cref{sec:design-whitebox}.
+Finally, \Cref{sec:design-deployment} concludes with the deployment diagram.
+
+\subsection{ADD0}
+\label{sec:design-add0}
+At the highest level, this is just one black box that interacts with the user. And gathering data from external systems.
+
+\subsection{ADD1}
+\label{sec:design-add1}
+For the first decomposition, we chose the system scalability as the main driver for this decomposition.
+The usability and accuracy quality attributes, can then be tackled more locally in the sub-components that handle the user interaction, the intervention selection and questionnaire building respectively.
+The modifiability of our system, allowing us to port to different settings is aimed at changes in the determinants and possible interventions.
+Therefore, it is again the subcomponents of our system handling this logic that should be made modifiable in this respect.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Design_phase/ADD1.png}
+    \caption{\label{fig:ADD1}ADD1 decomposition, using the publish/subscribe broker pattern to build a scalable system.}
+\end{figure}
+
+This first decomposition is shown in Figure \ref{fig:ADD1}. 
+Following the publish/subscribe broker pattern we have one central broker component "BrokerAndPlanner", which handles the flow of published messages.
+All other components communicate with each other by publishing messages to the broker. Except for the PersistenceManager component, which contains the database, and is accessed directly through its interfaces by components that need to store or retrieve data.
+In the following sections, we will describe the responsibilities of each component in detail.
+
+At the end of this section, we will go over how this design pattern and combination allows the system to scale well towards high load.
+
+\subsubsection{BrokerAndPlanner}
+\label{ADD1:BrokerAndPlanner}
+
+The \textbf{BrokerAndPlanner} does the following: 
+\begin{itemize}
+    \item Provides interfaces for the other components (except for persistence manager), allowing them to publish and receive messages on the topics they register for as publisher and subscriber respectively.
+    \item Makes sure that the published messages are delivered to the right subscribers. 
+    \item The broker can queue messages in cases of high load for the following topics:
+    \begin{itemize}
+        \item NewData: in case the DeterminantEstimatorAndSignaller instances fail to keep up with the rate the input data is being received by the system. 
+        \item NewInterventionNeeded: in case the InterventionSelector instances fail to keep up with the number of required intervention selections published on this topic.
+        \item NewIntervention: If the dedicated UserInteraction module for the specified user is not reachable.
+        \item UpdatePlanner: These messages are inherently stored by the internal planner module.
+    \end{itemize}
+    \item Internal planner logic: this allows for a special case, where a published message should not be delivered instantly, but should only be delivered at a specified time.     
 \end{itemize}
 
 
-\subsection{The decomposition step by step}
+\textbf{Internal planner:}
+This internal planner logic, which allows to schedule messages for a specific time is needed to schedule interventions that are predicted in the future by the DeterminantEstimatorAndSignaller component. 
+This component, after updating the determinants, schedules a next update by publishing a message to the UpdatePlanner topic. 
+The planner then stores this message, and when the time is due, it triggers a new message to the NewData topic. This causes a new update of determinants. 
+The DeterminantEstimatorAndSignaller should now indicate if this intervention is still needed at this time, by publishing a new message to the UpdatePlanner topic. 
+Upon which the planner will then publish a message to the NewInterventionNeeded topic, which will be processed by the InterventionSelector component.
 
-We will decompose our system in logical components, step by step, trying to optimally tackle the different quality attributes listed above.
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Publish:NewData, used by UserInteraction and ExternalDataCollector
+    \item provides Publish:UpdatePlanner, used by DeterminantEstimatorAndSignaller
+    \item provides Publish:NewIntervention, used by InterventionSelector
+    \item requires Subscribe:NewData, implemented by DeterminantEstimatorAndSignaller
+    \item requires Subscribe:NewInterventionNeeded, implemented by InterventionSelector
+    \item requires Subscribe:NewIntervention, implemented by UserInteraction
+\end{itemize}
+Further details about the specific interfaces and passed message data will be described in the sections of the respective components.
+
+\subsubsection{UserInteraction}
+This component is responsible for the interaction with the user:
+\begin{itemize}
+    \item Receives published interventions, through the NewIntervention topic.
+    \item Contains all the logic, functionality and features needed to deliver all possible interventions. The received intervention messages then specify how they should be delivered: the used features, and the content. 
+    \item Gathers and saves the input from the user in response to the delivered interventions. This input is then published to the NewData topic, which will be processed by the DeterminantEstimatorAndSignaller component.
+\end{itemize}
+\textbf{Interfaces:}
+\begin{itemize}
+    \item requires Publish:NewData, to publish messages on the NewData topic to the broker
+    \item provides Subscribe:NewIntervention, to receive messages on the NewIntervention topic from the broker
+\end{itemize}
+
+\subsubsection{ExternalDataCollector}
+This component is responsible for gathering the data through all possible external data sources. 
+Which are in our case:
+\begin{itemize}
+    \item Wearable data
+    \item Location data
+    \item Calendar data
+\end{itemize}
+But this list should possibly be extended in the future. The component should be made modifiable, and easily allow other data sources in the future to be added to the framework for later processing.
+This will be tackled in a further decomposition.
+
+The input data from these external systems is then communicated via their respective APIs. 
+The data is then processed and compacted into a package with only necessary data for our determinant updates. 
+These packages are then published as messages to the NewData topic.
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item requires Publish:NewData, which allows this component to publish messages on the NewData topic to the broker
+    \item provides ExternalData, which gathers the interfaces it provides to the outside data sources.
+\end{itemize}
+
+\subsubsection{DeterminantEstimatorAndSignaller}
+This component has the following responsibilities:
+\begin{itemize}
+    \item Process the published packages on the NewData topic. This is done as follows:
+    \begin{enumerate}
+        \item Receive the NewData message, which is dedicated to one specific user.
+        \item Read the user profile data from the persistence manager.
+        \item Use dedicated model for type of NewData packet, to update the determinants of the user.
+        \item Write back the updated determinants to the user profile. And extra data about the delivered interventions which is packaged in the NewData messages from the UserInteraction component.
+        \item Based on the updated determinants, predict when the next intervention will be needed and publish this to the UpdatePlanner topic.
+    \end{enumerate}
+    \item Using the updated determinants of the user, and the used interventions read from the profile history, the component updates the global effectiveness statistics of the used interventions:
+    \begin{enumerate}
+        \item Read intervention stats from the persistence manager.
+        \item For the used interventions since the previous determinant update, update their performance stats on effectiveness at updating their goal determinants.
+        \item Write back updated statistics to the persistence manager.
+    \end{enumerate}
+\end{itemize}
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Subscribe:NewData, to receive NewData messages from the broker
+    \item requires Publish:UpdatePlanner, to publish the predicted intervention timings on the UpdatePlanner topic to the broker
+    \item requires Read+Write:InterventionStats, to read and write global intervention stats to the PersistenceManager
+    \item requires Read+Write:UserProfile, to read and write individual user profiles from and to the PersistenceManager
+\end{itemize}
+
+\subsubsection{InterventionSelector}
+This component does the following
+\begin{enumerate}
+    \item Receives a message on the topic NewInterventionNeeded, indicating an intervention is needed for a specific user
+    \item Reads the user profile and determinants from the persistence manager.
+    \item Reads the set of possible Interventions from the database with their performance stats
+    \item Based on this data it selects a correct intervention.
+    \item Questionnaires are also classified as interventions, in which case the module reads the list of possible questions from the PersistenceManager
+    \item The intervention is selected or the questionnaire is built.
+    \item It publishes the intervention to the NewIntervention topic on the broker.
+\end{enumerate}
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Subscribe:NewInterventionNeeded, to receive NewInterventionNeeded topic messages from the broker
+    \item requires Publish:NewIntervention, to publish messages to the NewIntervention topic on the broker
+    \item requires Read:UserProfile, to read the user profile data from the persistence manager
+    \item requires Read:AllInterventions, to read the list of possible interventions from the persistence manager
+    \item requires Read:AllQuestions, to read the list of possible questions from the persistence manager.
+\end{itemize}
+
+\subsubsection{PersistenceManager}
+This component stores the following data:
+\begin{itemize}
+    \item User profile data: a database with all the information we want to track for a specific user. Among which: their determinants, preferences, and delivered intervention history 
+    \item The database of possible interventions the system can use, along with their performance statistics and delivery specifications
+    \item The database of possible questions we can use for our questionnaires.
+\end{itemize}
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Read+Write:UserProfile, allows reading and/or writing of the user profiles 
+    \item provides Read+Write:InterventionStats, allows reading and/or writing of the intervention stats
+    \item provides Read:AllInterventions, allows reading of the list of possible interventions
+    \item provides Read:AllQuestions, allows reading of the list of possible questions.
+\end{itemize}
+
+\subsubsection{How the publish/subscribe broker pattern handles scalability towards high load}
+The UserInteraction and ExternalDataCollector components will be instantiated on each user device. These both publish messages to the NewData topic.
+When we have a sudden high number of active users, we will get a large flow of these NewData messages. 
+These NewData messages trigger determinant updates, which causes a higher load of UpdatePlanner messages and a higher number of NewInterventionNeeded messages.
+The NewData messages need to be processed by the DeterminantEstimatorAndSignaller instances, and the NewInterventionNeeded messages need to be processed by the InterventionSelector instances.
+These two components can both form a bottleneck under high load.
+
+The UpdatePlanner messages require less processing, but must still be handled by the internal planner of the BrokerAndPlanner, for a correct timing of the NewInterventionNeeded messages.
+Therefore the following components are designed stateless, and can receive new instances in cases of high load:
+\begin{itemize}
+    \item DeterminantEstimatorAndSignaller
+    \item InterventionSelector
+\end{itemize}
+
+The broker is not stateless, as it queues messages. We can still add multiple instances, but we cannot easily remove instances untill their message queues are empty.
+
+As specified in Section \ref{ADD1:BrokerAndPlanner} about the BrokerAndPlanner, messages to the following topics can be queued inside the broker instances:
+\begin{itemize}
+    \item NewData
+    \item UpdatePlanner
+    \item NewInterventionNeeded
+    \item NewIntervention: the UserInteraction component processing these messages does not suffer from high load, as it is being instantiated on each end user device. But we still need buffering in case they are offline or not reachable (eg. routing bottleneck). 
+\end{itemize}
+As such, the messages do not get lost, while we are instantiating new instances to deal with the increased load.
+
+
+
+
+\subsection{ADD2: UserInteraction}
+\label{sec:design-add2-userinteraction}
+To tackle the usability quality attribute, we will use the model-view-controller pattern for our UserInteraction component.
+This component controls all interaction with the user and the delivery of interventions.
+
+We divide the views by type of interaction rather than by BCT or determinant.
+Several interventions can then reuse the same view, which makes it easier to add or remove features later on.
+Table~\ref{tab:ui-views} gives an overview of these views.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{\label{tab:ui-views}Views of the UserInteraction component.}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{View} & \textbf{What it shows} \\
+        \midrule
+        HomeView & The entry point of the app, from which the user can open the other views \\
+        ChatView & Chatbot conversations: onboarding, intermediate questionnaires, and text-based interventions \\
+        NotificationView & Just-in-time prompts and distractions \\
+        PlanningView & If-then coping plans and day planning \\
+        MotivationView & Health risks and money wasted \\
+        ProgressView & Streaks, smoke-free days and learned triggers \\
+        SettingsView & Preferences and shared data sources \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{ADD2: ExternalDataCollector}
+\label{sec:design-add2-externaldata}
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Design_phase/datacollectorADD2.png}
+    \caption{\label{fig:ADD2datacoll}ADD2 decomposition of the ExternalDataCollector, uses an adapter pattern to easily allow different input data sources that can be used for determinant updating.}
+\end{figure}
+
+
+We decomposed the ExternalDataCollector to tackle it's modifiability. 
+When switching towards a new setting, such as being more active, we might have to use different types of data sources that can update certain determinants.
+Secondly, now, we only have three types of data input streams: calendar, location and wearable (heartrate).
+But we would like to have the possibility to add new determinant estimators to our system, which could use other input data types. Even in the smoking setting.
+
+To do so, we use the adapter pattern. The decomposition is shown in Figure \ref{fig:ADD2datacoll}. 
+
+For each type of input data, we design a specific adapter, which communicates to the external data source, such as the wearable.
+This adapter gathers the data, does as much preprocessing as possible, so we only extract the necessary information used for determinant estimation and package this in a data package.
+
+These data packages are then passed to the DataController.
+
+\subsubsection{LocationAdapter}
+Receives location data and preprocesses this for location based determinant updating.
+Interfaces:
+\begin{itemize}
+    \item provides LocationData to receive data from a location data source
+    \item requires ControllerPackage, to pass a LocationPackage to the DataController
+\end{itemize}
+
+
+\subsubsection{HeartrateAdapter}
+Receives heart rate data from wearables and preprocesses this for heart rate based determinant updating.
+Interfaces:
+\begin{itemize}
+    \item provides WearableData to receive data from wearables
+    \item requires ControllerPackage, to pass a HeartratePackage to the DataController
+\end{itemize}
+
+
+\subsubsection{CalendarAdapter}
+Receives Calendar data and preprocesses this for Calendar based determinant updating.
+Interfaces:
+\begin{itemize}
+    \item provides CalendarData to receive data from the user calendar data source
+    \item requires ControllerPackage, to pass a CalendarPackage to the DataController
+\end{itemize}
+
+\subsubsection{DataController}
+Performs aggregation of the packages from different input adapters, and publishes the data to the broker.
+Interfaces:
+\begin{itemize}
+    \item provides ControllerPackage, which is required by all input adapters. They use it to pass their data packages, such as a LocationPackage, HeartratePackage or CalendarPackage, to the DataController.
+    \item requires Publish:NewData to publish the aggregated data packets on the NewData topic to the broker.
+\end{itemize}
+
+
+
+\subsection{ADD2: InterventionSelector}
+\label{sec:design-add2-interventionselector}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Design_phase/ADD2-InterventionSelector.png}
+    \caption{ADD2 decomposition for InterventionSelector}
+    \label{fig:add2-interventionpipeline}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=0.4\linewidth]{Design_phase/ADD2-Questionnaire-pipeline.png}
+        \caption{QuestionnairePipeline}
+        \label{fig:add2-interventionselector-questionnairepipeline}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=0.4\linewidth]{Design_phase/ADD2-Intervention-pipeline.png} 
+        \caption{InterventionPipeline}
+        \label{fig:add2-interventionselector-interventionpipeline}
+    \end{subfigure}
+    \caption{InterventionSelector: pipes and filters design}
+    \label{fig:add2-interventionselector-pipelines}
+\end{figure}
+
+The InterventionSelector, as the name implies, selects the right interventions based on the determinants.
+A questionnaire is a type of intervention as well, and can also be selected by the InterventionSelector.
+The decomposition of this component is thus driven by the two accuracy quality attributes:
+\begin{enumerate}
+    \item The accuracy of the selected interventions.
+    \item The accuracy of the reduced set of questions in the questionnaire.
+\end{enumerate}
+
+To achieve this, the pipes and filters design pattern is used. 
+We have two different pipelines, one for the intervention selection, and another pipeline to select the questions in case the chosen intervention is a questionnaire. 
+
+The pipeline architecture could allow for other filters to be substituted, changed in order, or added, if needed, supporting the modifiability quality attribute too.
+
+\Cref{fig:add2-interventionpipeline} shows the decomposition.
+The component subscribes to the NewInterventionNeeded channel, which triggers the system to look for an intervention.
+When the system is triggered, the current state of the determinants of the user is fetched, through the Read:UserProfile interface. 
+The EventRouter then passes these determinants to either the QuestionnairePipeline or the GenericInterventionPipeline, 
+after deciding if a Questionnaire or other Intervention is needed.
+
+The pipelines then further select an intervention, or build a questionnaire, which are passed to the InterventionPublisher, which then publishes that intervention.
+
+A disadvantage of this design is that for every intervention trigger, all determinant values and all questionnaire questions or interventions need to be fetched, potentially requiring a lot of data.
+But this design is needed to support the modifiability of the system, and refetching the determinants makes sure that the most current determinants are used, such that the most relevant intervention at this moment can be chosen, improving the accuracy of the chosen intervention.
+It also makes the component stateless.
+
+\subsubsection{EventRouter}
+
+This component is responsible for (i) responding to NewInterventionNeeded events, (ii) fetching determinants, and (iii) passing those determinants to the right pipeline.
+
+Its interfaces are:
+\begin{itemize}
+    \item requires Subscribe:NewInterventionNeeded to get events.
+    \item requires Read:UserProfile to get determinants.
+    \item requires ChooseIntervention, to route determinants to a GenericInterventionPipeline.
+    \item requires ChooseQuestionnaire, to route determinants to a QuestionnairePipeline.
+\end{itemize}
+
+\subsubsection{QuestionnairePipeline}
+
+This pipeline is responsible for choosing the right subset of questions for the new questionnaire.
+The inner workings are shown in greater detail in \Cref{fig:add2-interventionselector-questionnairepipeline}.
+It starts from all possible questionnaire questions. Then, the first filter removes every question that targets a determinant that is not relevant in the current phase in the stopping process.
+The second filter assigns a weight to every question. Questions targeting determinants that are currently marked high priority, get a higher weight.
+The last filter tweaks the weights according to user preference, such that unwanted question types are chosen less. The filter then selects the top few questions and provides them through the interface.
+
+The quality attribute scenario requires a questionnaire to be completable within at most six minutes, so the amount of questions are chosen based on the length of the currently selected questions.
+
+The component has the following interfaces:
+\begin{itemize}
+    \item provides ChooseQuestionnaire, to be able to receive determinant values.
+    \item requires Read:AllQuestions, to provide the list of possible questions to the start of the pipeline.
+    \item requires Questionnaire, for providing the chosen questionnaire questions.
+\end{itemize}
+
+\subsubsection{GenericInterventionPipeline}
+
+This pipeline is used for all non-questionnaire interventions. \Cref{fig:add2-interventionselector-interventionpipeline} provides more information on the pipeline itself.
+
+The component receives the determinants from the ChooseIntervention interface. Then, it reads the determinants to decide if a slow or a fast intervention is needed.
+
+The pipeline is provided all possible interventions.
+Then, only the current interventions relevant to the current phase are kept.
+The second filter removes either the fast or the slow interventions, dependant on which type of intervention is needed.
+After that, the interventions are weighted according to the determinant states, where critical determinant values get a higher weight.
+The weights are then tweaked according to the user preferences.
+Lastly, one random intervention is selected while taking the weights into account.
+
+The random weighted selection gives more importance to critical determinant values, while also being able to suggest interventions that the user has not encountered yet (and thus not in the user profile). There is also a chance that previously ignored interventions get another chance, even when its weight is low.
+
+The pipeline has these interfaces:
+\begin{itemize}
+    \item provides ChooseIntervention, for passing determinant values.
+    \item requires Read:AllInterventions, to provide the list of all possible interventions to the start of the pipeline.
+    \item requires Intervention, to push the selected intervention.
+\end{itemize}
+
+\subsubsection{InterventionPublisher}
+
+The only task of the InterventionPublisher is to take either a questionnaire or an intervention, package it, and publish it.
+
+It has the following interfaces:
+\begin{itemize}
+    \item provides Questionnaire, to take in a questionnaire.
+    \item provides Intervention, to take in an intervention.
+    \item requires Publish:NewIntervention, to publish the (packaged) intervention.
+\end{itemize}
+
+
+\subsection{DeterminantEstimatorAndSignaller}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\textwidth]{Design_phase/determinantADD2.png}
+    \caption{\label{fig:ADD2determinant}ADD2 decomposition of the DeterminantEstimatorAndSignaller, uses a MicroKernel design pattern to focus on modifiability. The central DeterminantKernel handles the incoming calls, but does not depend on specific determinants or interventions, and oursources the logic to its internal servers.}
+\end{figure}
+
+The main driver behind the decomposition of the DeterminantEstimatorAndSignaller is the mmodifiability of our system.
+When we want to port our system to a different context, such as becoming more active, the used determinants might change.
+Even further, when we want to improve our system after deployment, it might be usefull to add new psychological determinants, or models that better estimate these determinants.
+We would like to do so, without having to re-write our entire DeterminantEstimatorAndSignaller.
+
+The Microkernel design pattern is well suited for this goal. The decomposition can be seen in Figure \ref{fig:ADD2determinant}. We have our central DeterminantKernel which handles incoming calls, fetches user determinants, and writes back the updates.
+But all determinant, and data-specific logic is handled by interchangeable internal servers.
+When the DeterminantKernel receives the data packet from the DataIntake component, 
+it fetches the UserProfile data with the current determinants from the PersistenceManager.
+It then sends the UserProfile data with the data packets to any of the following Estimators (depending on the data packet):
+\begin{itemize}
+    \item HeartRateDeterminantEstimator
+    \item QuestionnaireDeterminantEstimator
+    \item LocationDeterminantEstimator
+    \item CalendarDeterminantEstimator
+\end{itemize}
+Each contain the logic, to update a subset of the user determinants, based on the four different input data sources.
+The updated determinants are then communicated back to the DeterminantKernel.
+The determinant kernel then updates the values of the UserProfile, and writes back to the PersistenceManager.
+
+After updating, the DeterminantKernel passes the updated determinants and user profile info to:
+\begin{itemize}
+    \item The InterventionPredictor, which predicts when the next intervention might be needed, based on the updated user determinants.
+    \item The GlobalStatsUpdater, which updates the global statistics on the intervention performance.
+\end{itemize}
+
+
+\subsubsection{DataIntake}
+Receives the message on the NewData topic from the broker, it packages them, and sends them to the DeterminantKernel.
+Interfaces:
+\begin{itemize}
+    \item requires Subscribe:NewData, to receive NewData messages from the broker.
+    \item requires PackagedData, to pass the packaged data to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{DeterminantKernel}
+This is the central kernel. It guides the main behaviour of the DeterminantEstimatorAndSignaller, without actually calculating determinant- or intervention-specific logic.
+This specific logic is handled by the internal servers, allowing reuse of the kernel architecture in other settings with possible different determinants and interventions.
+The DeterminantKernel does the following:
+\begin{enumerate}
+    \item Receives packaged data from the DataIntake component.
+    \item Fetches the UserProfile data with the current determinants from the PersistenceManager.
+    \item Sends the UserProfile data with the data packets to the determinant estimator that handles the packet type that was received.
+    \item It receives the updated determinants from the estimators, and updates the user profile.
+    \item It writes back the updated UserProfile to the PersistenceManager
+    \item After updating, the DeterminantKernel passes the updated determinants and user profile info to:
+    \begin{itemize}
+        \item The InterventionPredictor, which predicts when the next intervention might be needed, based on the updated user determinants.
+        \item The GlobalStatsUpdater, which updates the global statistics on the intervention performance.
+    \end{itemize}
+\end{enumerate}
+
+Interfaces:
+\begin{itemize}
+    \item provides PackagedData, to receive data packages from the DataIntake.
+    \item provides DeterminantEstimate, to receive the updated determinants from the estimators.
+    \item requires HeartRateData, QuestionnaireData, LocationData and CalendarData, to send the user profile and data to the matching estimator.
+    \item requires UpdatedDeterminants, to pass the updated determinants to the InterventionPredictor.
+    \item requires InterventionStats, to pass the updated determinants and used interventions to the GlobalStatsUpdater.
+    \item requires Read+Write:UserProfile, to read and write the user profile from and to the PersistenceManager.
+\end{itemize}
+
+\subsubsection{HeartRateDeterminantEstimator}
+Updates the determinants that can be estimated from heart rate data, such as stress or termporary craving.
+Interfaces:
+\begin{itemize}
+    \item provides HeartRateData, to receive the heart rate data and the user profile.
+    \item requires DeterminantEstimate, to return the updated determinants to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{QuestionnaireDeterminantEstimator}
+Updates the determinants based on the answers of the user to a questionnaire.
+Interfaces:
+\begin{itemize}
+    \item provides QuestionnaireData, to receive the questionnaire answers and the user profile.
+    \item requires DeterminantEstimate, to return the updated determinants to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{LocationDeterminantEstimator}
+Updates the determinants that can be estimated from location data, such as locations where the user smokes, or locations where the user does not like notifications.
+Interfaces:
+\begin{itemize}
+    \item provides LocationData, to receive the location data and the user profile.
+    \item requires DeterminantEstimate, to return the updated determinants to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{CalendarDeterminantEstimator}
+Updates the determinants that can be estimated from calendar data, such as upcoming busy or social moments.
+Interfaces:
+\begin{itemize}
+    \item provides CalendarData, to receive the calendar data and the user profile.
+    \item requires DeterminantEstimate, to return the updated determinants to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{InterventionPredictor}
+Predicts, based on the updated determinants, when the next intervention will be needed, and publishes this prediction to the BrokerAndPlanner.
+Interfaces:
+\begin{itemize}
+    \item provides UpdatedDeterminants, to receive the updated determinants and user profile from the DeterminantKernel.
+    \item requires Publish:UpdatePlanner, to publish the predicted intervention timing on the UpdatePlanner topic.
+\end{itemize}
+
+\subsubsection{GlobalStatsUpdater}
+Updates the global effectiveness statistics of the interventions that were used since the previous update, by comparing the updated determinants with the determinants these interventions targeted.
+Interfaces:
+\begin{itemize}
+    \item provides InterventionStats, to receive the updated determinants and used interventions from the DeterminantKernel.
+    \item requires Read+Write:InterventionStats, to read and write the global intervention statistics from and to the PersistenceManager.
+\end{itemize}
+
+\subsection{ADD2: BrokerAndPlanner}
+\begin{figure}
+    \centering
+    \includegraphics[width=1.0\textwidth]{Design_phase/BrokerADD2.png}
+    \caption{ADD2 decomposition of the BrokerAndPlanner component.}
+    \label{fig:ADD2broker}
+\end{figure}
+Finally, we provide an ADD2 decomposition to clarify the internal decomposition of the BrokerAndPlanner.
+This decomposition provides little further improvements in our quality attributes. 
+But we felt clarification might be needed, as this is not a generic broker, but rather a combination of a planner component and a broker.
+The decomposition can be seen in \ref{fig:ADD2broker}.
+
+We have two components in this decomposition:
+\begin{itemize}
+    \item The Broker, which handles the main publish/subscribe broker logic, central to the scalability-based ADD1 decomposition
+    \item The planner, which allows for the special case where we need to schedule certain messages to be delivered at a later time.
+\end{itemize}
+
+
+\subsubsection{Planner}
+The Planner, which allows to schedule messages for a specific time, is needed to schedule interventions that are predicted in the future by the DeterminantEstimatorAndSignaller component. 
+This component schedules a next update by publishing a message to the UpdatePlanner topic.
+The planner then stores this message, and when the time is due, it triggers a new message to the NewData topic. This triggers a new update of determinants. 
+The DeterminantEstimatorAndSignaller should now indicate if this intervention is still needed at this time, by publishing a new message to the UpdatePlanner topic stating the current time. 
+Upon receiving this message, the planner will then publish a message to the NewInterventionNeeded topic, which will cause the InterventionSelector to select the right intervention.
+
+This flow is needed to plan interventions ahead, while still updating the determinants before the intervention is selected. 
+And it provides a final check if the planned intervention is still needed, based on current determinant state.
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item requires Publish:NewData, to publish messages on the NewData topic to the broker.
+    \item provides Subscribe:UpdatePlanner, to receive messages on the UpdatePlanner topic from the broker.
+    \item requires Publish:NewInterventionNeeded, to publish messages on the NewInterventionNeeded topic on the broker.
+\end{itemize}
+
+\subsubsection{Broker}
+The Broker component handles the main publish/subscribe broker logic. 
+Allowing the different components (the Planner included) to publish messages to topics and receive messages from subscribed topics through their respective interfaces.
+This Broker component is able to queue messages for the different topics in cases of high load, or trouble reaching components handling a message type.
+
+\textbf{Interfaces:}
+\begin{itemize}
+    \item provides Publish:NewData, used by UserInteraction, ExternalDataCollector and the Planner
+    \item provides Publish:UpdatePlanner, used by DeterminantEstimatorAndSignaller
+    \item provides Publish:NewIntervention, used by InterventionSelector
+    \item provides Publish:NewInterventionNeeded, used by the Planner
+    \item requires Subscribe:NewData, implemented by DeterminantEstimatorAndSignaller
+    \item requires Subscribe:NewInterventionNeeded, implemented by InterventionSelector
+    \item requires Subscribe:NewIntervention, implemented by UserInteraction
+    \item requires Subscribe:UpdatePlanner, implemented by the Planner
+\end{itemize}
+
+\subsection{White box sequence diagrams}
+\label{sec:design-whitebox}
+
+In this section, the white box sequence diagrams for the three main use cases are discussed. 
+Then, the diagrams are compared to the black box diagrams, and used to verify the component connector diagrams.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1.0\textwidth]{Design_phase/design-wb-seq1.png}
+    \caption{White box sequence diagram for use case 1}
+    \label{fig:design-white-box-seq1}
+\end{figure}
+
+
+\subsubsection{Use case 1}
+
+The first sequence diagram is shown in \Cref{fig:design-white-box-seq1}, for use case 1, where a user can update their situation through a questionnaire.
+In this diagram, the planner component of BrokerAndPlanner triggers the InterventionSelector to look for a questionnaire.
+The finalized questionnaire then gets published to a channel hosted by the broker.
+UserInteraction can then react to the change, and shows the questionnaire to the user.
+If the user answers, their determinants get updated.
+This triggers the DeterminantEstimatorAndSignaller to plan a new intervention.
+
+Compared to the black box diagram (\Cref{fig:uc1-black-box-a}), its functionality is essentially the same. It differs only in the specific interactions with the UserInteraction model.
+
+Crosschecking with the component connector diagram (\Cref{sec:design-add1}), all external interfaces used in the sequence diagram are present in the decomposition.
+
+
+\subsubsection{Use case 5}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1.0\textwidth]{Design_phase/design-wb-seq2.png}
+    \caption{White box sequence diagram for use case 5}
+    \label{fig:design-white-box-seq2}
+\end{figure}
+
+The sequence diagram for use case 5 is shown in \Cref{fig:design-white-box-seq2}.
+
+It differs from its black box diagram (\Cref{fig:uc2-black-box}) in that internal interactions with the PersistanceManager are now explicit.
+The white box diagram starts from the BrokerAndPlanner's planner component triggering the need for a new intervention, rather than the signal coming from external devices providing data.
+The sequence diagram for updating the planner as a response to new data is not shown here.
+Interventions are ``logged'', in the sense that the intervention results are used to update the internal intervention statistics.
+
+Again, all interfaces shown in the sequence diagram are present in the component connector diagram (\Cref{sec:design-add1}).
+
+
+\subsubsection{Use case 10}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.9\textwidth]{Design_phase/design-wb-seq3.png}
+    \caption{White box sequence diagram for use case 10}
+    \label{fig:design-white-box-seq3}
+\end{figure}
+
+The last sequence diagram pertains to using the framework for a new context, and is shown in \Cref{fig:design-white-box-seq3}.
+
+The white box sequence diagram is very similar to its black box variant (\Cref{fig:uc3-black-box}).
+
+Through using the right abstractions, it is easy to add new interventions and determinants, only through updating the PersistanceManager.
+Adding new data inputs is more invasive. First, the developer needs to add a new adapter for the data source in the ExternalDataCollector. Then, a determinant estimator needs to be implemented for that new data source, in the DeterminantEstimatorAndSignaller.
+
+Needing to change two components may seem like a bad design choice, but determinants and their extraction vary too wildly to make the design purely data-driven, leading to this compromise.
+
+The sequence diagram shows that there are no externally available interfaces for a developer to add new data inputs. Instead, the update needs architectural changes (adding a new adapter and a new determinant estimator).
+Via the use of the adapter and microkernel patterns, this change is not large.
+
+It is assumed that the developer has access to the internal PersistanceManager, such that the components do not need an external interface.
+% The diagram does show the need for external write:Intervention and write:Determinant interfaces on the PersistanceManager.
+
+
+
+\subsection{Deployment diagram}
+\label{sec:design-deployment}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.6\textwidth]{Design_phase/design-deployment.png}
+    \caption{Deployment diagram}
+    \label{fig:design-deployment}
+\end{figure}
+
+The deployment diagram is shown in \Cref{fig:design-deployment}.
+It has three main types of devices: (i) a user's smartphone, (ii) servers used for user interaction, and (iii) servers for storage.
+
+The user interaction handles the interface into the app, so is placed on user's smartphone.
+Wearable data, location data, and others, must come from the smartphone too. Wearables can be connected to the smartphone to provide data, while for example location can come from the phone itself.
+
+This data is sent to the UserServer via TCP, as opposed to UDP, to prevent data loss. Additionally, as sensitive data is sent over the air, the datastream must be encrypted, e.g. using TLS.
+
+The UserServer is responsible for handling interventions and houses the DeterminantEstimatorAndSignaller, InterventionSelector, and Broker.
+The first two components are stateless, and can thus easily be duplicated when the user load increases.
+The broker is not stateless, as it must hold the planner component.
+
+The last server is a SingletonServer, which holds the PersistanceManager. This server type cannot be easily duplicated as it is not stateless, and duplication would require data replication between SingletonServers.
+Again, sensitive user information is sent between the UserServer and SingletonServer, meaning encryption is needed, and TCP is used for reliable data transfer.
+
+To conclude, this deployment design, with the help of a good software architecture, allows new users to be easily assigned to a UserServer.
+In case of a load increase, the UserServer can be duplicated, allowing for  scalability. However, individual users are still tied to one server, as that one server holds data from specific users (e.g. in the planner).
+
+
+As there is no data duplication across UserServers, a failure would mean a loss of data.
+Because most user data (e.g. determinants) are stored on the SingletonServer, the loss of a UserServer does not mean a total loss of data.
+The DeterminantEstimatorAndSignaller often updates the PersistanceManager when new data is received, meaning the amount of data loss is limited to the order of hours.
