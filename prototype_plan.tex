@@ -1,0 +1,134 @@
+\section{Prototype plan for next semester}
+\label{sec:prototype-plan}
+
+In this section, we define the scope of the prototype (\Cref{subsec:proto-scope}), what we need to start developing (\Cref{subsec:proto-needs}), 
+and what would make the prototype better but is not strictly necessary (\Cref{subsec:proto-extras}).
+
+\subsection{Scope of the prototype}
+\label{subsec:proto-scope}
+
+\textbf{Goal of the prototype.}
+The prototype has to show that the core idea of DETOUR works: the app estimates the determinants of a user, chooses an intervention that targets them, and learns from the result.
+This is also where we are most uncertain, which is why the core features that follow from our engineering challenges (\Cref{sec:engineering-challenges}) come first.
+
+\textbf{Core features from the engineering challenges.}
+\Cref{tab:proto-challenges} shows which challenges we take into the prototype.
+The three must haves are always in scope.
+The nice to haves are only built in a simple form, with the plan B of each challenge as a fallback.
+
+\begin{table}[H]
+    \centering
+    \caption{Engineering challenges and their place in the prototype}
+    \label{tab:proto-challenges}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}lX@{}}
+        \toprule
+        Challenge & Priority & In the prototype \\
+        \midrule
+        4. Short but accurate questionnaire (\Cref{subsec:eng-questionnaire}) & Must have & Fully in scope. Reduced question set and the QuestionnairePipeline, tested against the full questionnaire. \\
+        1. Estimating determinants (\Cref{subsec:eng-determinants}) & Must have & In scope based on questionnaires and EMAs. Sensor data only in simple, rule-based form. \\
+        3. Choosing interventions and learning (\Cref{subsec:eng-selection}) & Must have & In scope: selection from theory and learning per user. Learning over all users only if time allows. \\
+        2. Finding a good moment (\Cref{subsec:eng-timing}) & Nice to have & Only the first two steps of the plan of attack: time slots of the user and simple context rules. Plan B is acceptable. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Use cases in and out of scope.}
+We choose the use cases of \Cref{tab:use-cases-full} based on two questions: does the core loop (questionnaire, determinants, intervention, feedback) stand or fall with it, and can we test it within the semester?
+\Cref{tab:proto-use-cases} gives the result.
+
+\begin{table}[H]
+    \centering
+    \caption{Scope of the use cases for the prototype}
+    \label{tab:proto-use-cases}
+    \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{4.5cm}lX@{}}
+        \toprule
+        UC & Name (short) & Scope & Motivation \\
+        \midrule
+        1 & Communicate situation (questionnaire and EMA) & In & Starting point of everything (Challenge 4 and 1); one of our three main use cases. \\
+        5 & Receive adaptive interventions & In & The core of the product (Challenge 3); one of our three main use cases. \\
+        3 & Give feedback on interventions & In & Fast feedback is needed for learning per user (Challenge 3), and costs little to build. \\
+        4 & Log cravings and cigarettes & In & Gives extra feedback on the effect of interventions and is low in complexity. %todo: confirm that we want this in scope.
+        \\
+        2 & Communicate preferences & In (simple) & Needed for the preferences of users and the ``not for me'' option (plan B of Challenge 3). Kept simple: a small set of preferences. \\
+        10 & Reuse the framework in another context & In (limited) & One of our three main use cases and the reason for our modifiable design. We show it by keeping the interventions, BCTs and determinants in configuration instead of code. We do not build a second app. %todo: decide how far we go, e.g. a small demo with a few interventions of a second context to prove the 1 week target.
+        \\
+        8, 9 & Add features and interventions as a developer & In (limited) & Follows from UC10. Adding an intervention through configuration is in scope, a separate tool for it is not. \\
+        11, 12, 14 & Consent, removal and revocation of personal data & In (minimal) & \ac{gdpr} is not optional. We build consent (including for location and wearable data) and deletion of the user's data, but no complete compliance process. %todo: check with the supervisors what is the minimum for a prototype with test users.
+        \\
+        6 & See my phase & Out (or low) & Low priority. In essence this is just one optional intervention type, which can be provided through a view. \\
+        7 & Find my active visual features & In (simple) & Low priority in our list, but in practice this is the home view of the app, where the user finds the different views and active interventions. Without it, users cannot reach the interventions other than through a notification. \\
+        13 & Performance statistics for researchers & Out & Low priority. We do log the data needed for it, so it can be added later. For our own evaluation, we analyse the logs ourselves. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Parts of the architecture.}
+We build the architecture of \Cref{sec:design-add1} in a reduced form.
+The components BrokerAndPlanner, UserInteraction, DeterminantEstimatorAndSignaller, InterventionSelector and PersistenceManager are all needed for the core loop, so they all appear in the prototype.
+The ExternalDataCollector is limited to what the chosen determinant estimation needs.
+%todo: decide which external data we keep (calendar, location, heart rate). Suggestion: at most one or two sources, because Challenge 1 says that sensor data is a nice to have.
+Because scalability was the main driver of the design, we do not build the full deployment of \Cref{sec:design-deployment} with multiple UserServers.
+We keep the publish/subscribe structure, so that the system could be scaled afterwards, but run it on one server.
+%todo: do we show the scalability quality attribute (22000 users) with a load test using simulated users, or do we leave it out of the prototype?
+
+\textbf{Quality attributes and evaluation.}
+For the prototype, we focus on the quality attributes that are linked to the core loop: the accuracy of the reduced questionnaire (at least 80\%, six minutes), the completion rate of the interventions (at least 50\%), and, if we show the framework in another context, modifiability (less than one week).
+The usability target (a System Usability Scale above 70 after one week with at least 10 users) needs a working app and test users, so it is planned for the end of the semester.
+The test set-ups for these attributes are already described per challenge in \Cref{sec:engineering-challenges}.
+
+\subsection{What we need to start}
+\label{subsec:proto-needs}
+
+\subsubsection{What we have ourselves}
+We have the design of the system (\Cref{sec:design-add1}), a plan for each engineering challenge, mock-ups of the main use cases, our own computers and smartphones, and a shared Git repository.
+This is enough to start building the components. 
+
+\textbf{Hardware:}
+In the initial phase, our own computers might be enough to deploy the servers for testing. 
+
+\textbf{Expert contact:}
+We would like one contact person with knowledge of behavior change, for example a tobaccologist or a psychologist, to review our questionnaires and interventions.
+We do have contact with Geert Crombez as our challenger, but are unsure as to how much time he will have available to review our choices.
+The tabacollogist from VIG we spoke during the prototype and test phase, might also be able to review the system. 
+But we expect him to only be available with very limited time, and possibly only at the end to test the final product.
+
+\subsubsection{What we will still need}
+\textbf{A server to deploy the system.}
+Our design separates the UserServer (broker, determinant estimation and intervention selection) from the server for storage (\Cref{sec:design-deployment}).
+For the prototype, we need a server, or a small cloud environment, where this can run continuously, so that notifications can be sent while the app is on a test user's phone.
+One machine is enough, as we keep the publish/subscribe structure but do not build the full set-up with multiple UserServers.
+It needs a fixed address, encrypted connections (TLS), and enough storage for the data of a few test users.
+
+\textbf{A way to run the language model.}
+The chatbot for the questionnaires and EMAs, and possibly the personalization of messages, need a language model.
+We see two options:
+\begin{itemize}
+    \item \textbf{An external API with an API key.} This is the easiest and gives the best quality, but costs money per use, and sends user data to a third party, which is a problem for the \ac{gdpr} when the data is about health.
+    \item \textbf{A small local model on our server.} This keeps the data on our own server and has no cost per use, but it needs a server with a GPU or a lot of memory, and the answers are weaker and slower. This is a risk for our target of a chatbot response within 500 ms.
+\end{itemize}
+
+\textbf{Test users and data protection.}
+We would ideally have at least 10 smokers for the data collection of our engineering challenges, and for the usability test.
+We have some contacts that might be able to test our app, but finding 10 smokers willing to test our system for an extended period might be difficult.
+For general functionality, we can still stick to non-smokers, and find people in our environment to test.
+
+\textbf{Devices and wearables.}
+We test on our own smartphones.
+If sensor data stays in scope, we also need a wearable that gives heart rate data through an open API.
+Some of us have their own smartwatch which could be used for tests.
+
+\subsection{What is not strictly necessary}
+\label{subsec:proto-extras}
+
+The following would make the prototype better or more impressive, but the prototype also works without them.
+We only start on them when the core features are working and tested.
+
+\begin{itemize}
+    \item \textbf{Finding a good moment automatically} by learning from the responses of the user (the third step of Challenge 2), instead of only time slots and simple context rules.
+    \item \textbf{Sensor-based determinant estimation}, beyond the simple rules, using more than one data source (heart rate, location and calendar together).
+    \item \textbf{Learning over all users}, which only becomes useful with many users, but can be shown with simulated users.
+    \item \textbf{A load test of the scalability} with simulated users, with multiple UserServers as in the deployment diagram.
+    \item \textbf{A second context} (e.g. being more active) to show the modifiability of UC10 in practice, and not just in the design.
+    \item \textbf{An overview of the progress and the phase of the user} (UC6) and a simple \textbf{view for researchers} on the performance of interventions (UC13).
+    \item \textbf{A more polished user interface}, with the visual style of our mock-ups.
+\end{itemize}
