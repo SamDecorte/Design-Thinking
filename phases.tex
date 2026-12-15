@@ -45,16 +45,23 @@ It combines direct, smoking cessation support, with indirect support, such as st
 \end{figure}
 
 The visual interface was built using Figma, and later translated to an interactive web-app using AI-assisted coding.
-Figure \ref{fig:proto1} shows a large view of the prototype. At the top, we have an option to select different possible users with their own preferences and needs.
-Below this, on the left side, we have sliders to change the instantaneous input data, such as stress, steps today, daily routine, location.
-In the middle, we see a visual representation of what the model should be doing under the hood: translate this input data to intervention selection, such as media distraction, chatting with a chatbot. 
-This is better seen in the enlarged view of the last 2 steps in figure \ref{fig:proto2}.
-Finally, on the right, we have what the user would actually see on their phone: a personalized notification (figure \ref{fig:proto1}), leading them to one of the app features, or a different app, such as spotify to relax using music (figure \ref{fig:proto2}).
+Figure~\ref{fig:proto1} shows the full prototype, which consists of four parts.
+\begin{itemize}
+    \item \textbf{Example users (top).} Six example users, each with a short description, a type of smoker (e.g.\ stress smoker, habit smoker, bored smoker) and a preference for how they want to be helped (e.g.\ notifications only, likes to chat, avoids confrontation). In the figure, Yusuf is selected: a 35-year-old developer who smokes out of boredom when the evening goes quiet, and who likes to open the app.
+    \item \textbf{Input data (left).} The input signals of the selected user, which can be changed with sliders: for Yusuf, the music that is playing, his heart rate and the time of day. Every user has their own set of inputs, and signals can be added or removed to see how the prediction changes.
+    \item \textbf{Detour model (middle).} What the model should do under the hood, in two steps. In step 1, \emph{predict the craving}, the input signals and the user's personal baseline are combined into a craving risk and its most likely cause. For Yusuf, the risk is 71\%, mostly caused by boredom. Since this is above the step-in threshold of 60\%, the app steps in. In step 2, \emph{choose what \& when}, the possible interventions get a score, and the intervention with the highest score is chosen: for Yusuf, the healing-body view.
+    \item \textbf{User's phone (right).} What the user actually sees: a personalised notification at 21:30, telling Yusuf how far his lungs have recovered after 12 smoke-free days, with the options ``Show me'' and ``Later''.
+\end{itemize}
+
+Figure~\ref{fig:proto2} shows an enlarged view of the model and the phone for another example user, Noor, who does not want to be reminded of smoking.
+Based on other input signals (her location, phone pickups, steps and time of day), the model predicts a craving risk of 84\%, again mostly caused by boredom.
+Because Noor avoids confrontation, the model now chooses a media distraction instead of an intervention about smoking, and her phone starts playing a podcast from her own library.
+This shows how the same situation leads to a different intervention, depending on the user.
 
 \begin{figure}
     \centering
     \includegraphics[width=0.8\textwidth]{prototype/prototype_noor_4.png}
-    \caption{\label{fig:proto2}Enlarged view of feature selection model, and a possible feature on the user's phone, playing a song on spotify}
+    \caption{\label{fig:proto2}Enlarged view of the Detour model and the phone for example user Noor: the model chooses a media distraction, and the phone plays a podcast.}
 \end{figure}
 
 
