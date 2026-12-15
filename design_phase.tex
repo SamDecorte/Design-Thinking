@@ -469,12 +469,13 @@ The white box sequence diagram is very similar to its black box variant (\Cref{f
 Through using the right abstractions, it is easy to add new interventions and determinants, only through updating the PersistanceManager.
 Adding new data inputs is more invasive. First, the developer needs to add a new adapter for the data source in the ExternalDataCollector. Then, a determinant estimator needs to be implemented for that new data source, in the DeterminantEstimatorAndSignaller.
 
-Needing to change two components may seem like a bad design choice, but determinants and their extraction vary too wildly to make the design data-driven.
+Needing to change two components may seem like a bad design choice, but determinants and their extraction vary too wildly to make the design purely data-driven, leading to this compromise.
 
-The sequence diagram exposes that there are no externally available interfaces for a developer to add new data inputs. Instead, the update needs architectural changes (adding a new adapter and a new determinant estimator).
+The sequence diagram shows that there are no externally available interfaces for a developer to add new data inputs. Instead, the update needs architectural changes (adding a new adapter and a new determinant estimator).
 Via the use of the adapter and microkernel patterns, this change is not large.
 
-The diagram does show the need for external write:Intervention and write:Determinant interfaces on the PersistanceManager.
+It is assumed that the developer has access to the internal PersistanceManager, such that the components do not need an external interface.
+% The diagram does show the need for external write:Intervention and write:Determinant interfaces on the PersistanceManager.
 
 
 
