@@ -240,6 +240,15 @@ Table~\ref{tab:ui-views} gives an overview of these views.
 
 \subsection{ADD2: ExternalDataCollector}
 \label{sec:design-add2-externaldata}
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Design_phase/datacollectorADD2.png}
+    \caption{\label{fig:ADD2datacoll}ADD2 decomposition of the ExternalDataCollector, uses an adapter pattern to easily allow different input data sources that can be used for determinant updating.}
+\end{figure}
+
+
 We decomposed the ExternalDataCollector to tackle it's modifiability. 
 When switching towards a new setting, such as being more active, we might have to use different types of data sources that can update certain determinants.
 Secondly, now, we only have three types of data input streams: calendar, location and wearable (heartrate).
@@ -287,14 +296,6 @@ Interfaces:
 \end{itemize}
 
 
-\begin{figure}[h]
-    \centering
-    \includegraphics[width=0.8\textwidth]{Design_phase/datacollectorADD2.png}
-    \caption{\label{fig:ADD2datacoll}ADD2 decomposition of the ExternalDataCollector, uses an adapter pattern to easily allow different input data sources that can be used for determinant updating.}
-\end{figure}
-
-
-
 
 \subsection{ADD2: InterventionSelector}
 \label{sec:design-add2-interventionselector}
@@ -329,7 +330,7 @@ A questionnaire is a type of intervention as well, and can also be selected by t
 The decomposition of this component is thus driven by the two accuracy quality attributes:
 \begin{enumerate}
     \item The accuracy of the selected interventions.
-    \item The accuracy of the questionnaire with a reduced set of questions.
+    \item The accuracy of the reduced set of questions in the questionnaire.
 \end{enumerate}
 
 To achieve this, the pipes and filters design pattern is used. 
@@ -412,6 +413,42 @@ It has the following interfaces:
 \end{itemize}
 
 
+\subsection{DeterminantEstimatorAndSignaller}
+
+The main driver behind the decomposition of the DeterminantEstimatorAndSignaller is the mmodifiability of our system.
+When we want to port our system to a different context, such as becoming more active, the used determinants might change.
+Even further, when we want to improve our system after deployment, it might be usefull to add new psychological determinants, or models that better estimate these determinants.
+We would like to do so, without having to re-write our entire DeterminantEstimatorAndSignaller.
+
+The Microkernel design pattern is well suited for this goal. We have our central DeterminantKernel which handles incoming calls, fetches user determinants, and writes back the updates.
+But all determinant, and data-specific logic is handled by interchangeable internal servers.
+When the DeterminantKernel receives the data packet from the DataIntake component, 
+it fetches the UserProfile data with the current determinants from the PersistenceManager.
+It then sends the UserProfile data with the data packets to any of the following Estimators (depending on the data packet):
+\begin{itemize}
+    \item HeartRateDeterminantEstimator
+    \item QuestionnaireDeterminantEstimator
+    \item LocationDeterminantEstimator
+    \item CalendarDeterminantEstimator
+\end{itemize}
+Each contain the logic, to update a subset of the user determinants, based on the four different input data sources.
+The updated determinants are then communicated back to the DeterminantKernel.
+The determinant kernel then updates the values of the UserProfile, and writes back to the PersistenceManager.
+
+After updating, the DeterminantKernel passes the updated determinants and user profile info to:
+\begin{itemize}
+    \item The InterventionPredictor, which predicts when the next intervention might be needed, based on the updated user determinants.
+    \item The GlobalStatsUpdater, which updates the global statistics on the intervention performance.
+\end{itemize}
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\textwidth]{Design_phase/determinantADD2.png}
+    \caption{\label{fig:ADD2datacoll}ADD2 decomposition of the DeterminantEstimatorAndSignaller, uses a MicroKernel design pattern to focus on modifiability. The central DeterminantKernel handles the incoming calls, but does not depend on specific determinants or interventions, and oursources the logic to its internal servers.}
+\end{figure}
+
+\subsubsection{DataIntake}
 
 
 
