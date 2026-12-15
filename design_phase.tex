@@ -449,7 +449,87 @@ After updating, the DeterminantKernel passes the updated determinants and user p
 \end{figure}
 
 \subsubsection{DataIntake}
+Receives the message on the NewData topic from the broker, it packages them, and sends them to the DeterminantKernel.
+Interfaces:
+\begin{itemize}
+    \item requires Subscribe:NewData, to receive NewData messages from the broker.
+    \item requires PackagedData, to pass the packaged data to the DeterminantKernel.
+\end{itemize}
 
+\subsubsection{DeterminantKernel}
+This is the central kernel. It guides the main behaviour of the DeterminantEstimatorAndSignaller, without actually calculating determinant- or intervention-specific logic.
+This specific logic is handled by the internal servers, allowing reuse of the kernel architecture in other settings with possible different determinants and interventions.
+The DeterminantKernel does the following:
+\begin{enumerate}
+    \item Receives packaged data from the DataIntake component.
+    \item Fetches the UserProfile data with the current determinants from the PersistenceManager.
+    \item Sends the UserProfile data with the data packets to the determinant estimator that handles the packet type that was received.
+    \item It receives the updated determinants from the estimators, and updates the user profile.
+    \item It writes back the updated UserProfile to the PersistenceManager
+    \item After updating, the DeterminantKernel passes the updated determinants and user profile info to:
+    \begin{itemize}
+        \item The InterventionPredictor, which predicts when the next intervention might be needed, based on the updated user determinants.
+        \item The GlobalStatsUpdater, which updates the global statistics on the intervention performance.
+    \end{itemize}
+\end{enumerate}
+
+Interfaces:
+\begin{itemize}
+    \item provides PackagedData, to receive data packages from the DataIntake.
+    \item provides DeterminantEstimate, to receive the updated determinants from the estimators.
+    \item requires HeartRateData, QuestionnaireData, LocationData and CalendarData, to send the user profile and data to the matching estimator.
+    \item requires UpdatedDeterminants, to pass the updated determinants to the InterventionPredictor.
+    \item requires InterventionStats, to pass the updated determinants and used interventions to the GlobalStatsUpdater.
+    \item requires Read+Write:UserProfile, to read and write the user profile from and to the PersistenceManager.
+\end{itemize}
+
+\subsubsection{HeartRateDeterminantEstimator}
+Updates the determinants that can be estimated from heart rate data, such as stress or termporary craving.
+Interfaces:
+\begin{itemize}
+    \item provides HeartRateData, to receive the heart rate data and the user profile.
+    \item requires DeterminantEstimate, to return the updated determinants to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{QuestionnaireDeterminantEstimator}
+Updates the determinants based on the answers of the user to a questionnaire.
+Interfaces:
+\begin{itemize}
+    \item provides QuestionnaireData, to receive the questionnaire answers and the user profile.
+    \item requires DeterminantEstimate, to return the updated determinants to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{LocationDeterminantEstimator}
+Updates the determinants that can be estimated from location data, such as locations where the user smokes, or locations where the user does not like notifications.
+Interfaces:
+\begin{itemize}
+    \item provides LocationData, to receive the location data and the user profile.
+    \item requires DeterminantEstimate, to return the updated determinants to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{CalendarDeterminantEstimator}
+Updates the determinants that can be estimated from calendar data, such as upcoming busy or social moments.
+Interfaces:
+\begin{itemize}
+    \item provides CalendarData, to receive the calendar data and the user profile.
+    \item requires DeterminantEstimate, to return the updated determinants to the DeterminantKernel.
+\end{itemize}
+
+\subsubsection{InterventionPredictor}
+Predicts, based on the updated determinants, when the next intervention will be needed, and publishes this prediction to the BrokerAndPlanner.
+Interfaces:
+\begin{itemize}
+    \item provides UpdatedDeterminants, to receive the updated determinants and user profile from the DeterminantKernel.
+    \item requires Publish:UpdatePlanner, to publish the predicted intervention timing on the UpdatePlanner topic.
+\end{itemize}
+
+\subsubsection{GlobalStatsUpdater}
+Updates the global effectiveness statistics of the interventions that were used since the previous update, by comparing the updated determinants with the determinants these interventions targeted.
+Interfaces:
+\begin{itemize}
+    \item provides InterventionStats, to receive the updated determinants and used interventions from the DeterminantKernel.
+    \item requires Read+Write:InterventionStats, to read and write the global intervention statistics from and to the PersistenceManager.
+\end{itemize}
 
 
 \subsection{White box sequence diagrams}
