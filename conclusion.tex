@@ -1,0 +1,32 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+In this report, we described how we went from the problem of quitting smoking to a concrete design for DETOUR.
+Existing quit apps track progress or offer the same fixed plan to everyone.
+In the design thinking phases (\Cref{sec:design-thinking}), interviews and tests with smokers and experts showed that the need is different: users want help that fits them and that matches the cause of their craving.
+This led to our HMW question: how might we choose the correct kind of intervention for the right person at the correct moment to stop smoking?
+Our State of the Art analysis (\Cref{sec:SOTA}) showed that adaptive apps like this only exist in research, which is the gap we want to fill.
+
+As a solution, we designed an adaptive system, that acts and reasons based on proven methods and models in Behaviour Change research.
+This system, under the hood, can reason in the same way a tabaccologist would, but be able to provide daily tracking and interventions to the user.
+The \ac{hapa} phase and the determinants from \ac{comb} and \ac{tdf} tell us what a user needs, \acp{bct} that target these determinants are selected, app features deliver them, and the app learns per user, and in general which interventions work.
+
+We translated this into requirements and an architecture.
+We chose scalability and usability as the most important system-level quality attributes, and detailed three use cases: communicating the situation of the user, receiving adaptive interventions and reusing the framework in another context.
+The architecture is based on a publish/subscribe broker, because scalability is the main driver.
+The system is split into the components BrokerAndPlanner, UserInteraction, ExternalDataCollector, DeterminantEstimatorAndSignaller, InterventionSelector and PersistenceManager, and we decomposed the most important ones further.
+We kept the interventions, \acp{bct} and determinants separate from the core logic, so that the framework can be reused in another context with little effort.
+
+The hardest parts are not in the architecture, but in the data.
+Our idea might seem simple at first, as a sort of recommender system for interventions. 
+But our proposed theoretical architecture, which tries to model the underlying phsychological determinants affecting the change of behaviour brings with it a whole set of challenges.
+We identified four engineering challenges (\Cref{sec:engineering-challenges}): estimating determinants, finding a good moment, choosing interventions and learning from them, and a short but accurate questionnaire.
+Three of them are must haves, because the core loop stands or falls with them, so we put these first.
+For every challenge, we have a plan of attack, a way to test it and a plan B, so that a failed challenge does not stop the app from working.
+
+For next semester, we plan a prototype that proves the core loop of questionnaire, determinants, intervention and feedback (\Cref{sec:prototype-plan}).
+Finding a good moment automatically, sensor-based estimation, learning over all users and a load test are only added when the core works.
+
+Overall, we have a clear problem, a justified idea, and a design that fits the requirements.
+What remains uncertain is whether the determinants can be estimated well enough, and whether we can properly learn about the effectiveness of interventions in different determinant contexts to be useful.
+The prototype is meant to answer exactly these questions.
