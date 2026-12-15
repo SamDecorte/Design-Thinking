@@ -1,4 +1,113 @@
 \section{Technology}
 \label{sec:technology}
 
-% TODO (Kevin): technology chapter.
+A smoking-cessation app that has to react to a craving within a minute, for thousands of users at the same time, places concrete demands on the technologies underneath it. The architecture of \Cref{sec:design-phase} defines which components exist and how they communicate, but leaves open what they are built with. The choices that fill this gap are motivated here, each against its alternatives and each traced back to a quality attribute, a component or an engineering challenge.
+
+The product-level choices come first: the mobile framework, the backend language, the hosting, the deployment tooling and the test pipeline, which together shape the whole system. The component-level choices follow, each tied to one or more specific components: the message broker that carries the scalability QAS, the database behind the PersistenceManager, the push service that delivers interventions to the phone, the access to wearable data, and the techniques behind the engineering challenges for determinant estimation, the reduced questionnaire, intervention selection and the chatbot. The selection criteria follow directly from the requirements and the design.
+
+% ---------------------------------------------------------------------
+
+\subsection{Product-level choices}
+\label{subsec:tech-product}
+
+\subsubsection{Mobile app framework}
+\label{subsubsec:tech-mobile}
+
+Both UserInteraction and the ExternalDataCollector run on the smartphone of the user. The app therefore has to work on Android and iOS, read health data on both platforms and support the many views of UserInteraction, listed in \Cref{tab:ui-views}. Flutter and React Native both meet the first requirement with a single codebase, whereas native development in Kotlin and Swift requires two. They differ in access to health data: Flutter reads both Health Connect and HealthKit through one plugin, while React Native needs a separate library for each platform.
+
+This makes Flutter the best fit: a single codebase halves the work on UserInteraction compared to native development, and a single plugin for both health stores keeps the adapters of the ExternalDataCollector small.
+
+\subsubsection{Backend language}
+\label{subsubsec:tech-backend}
+
+The server-side components are the DeterminantEstimatorAndSignaller and the InterventionSelector. Both process incoming data and compute statistics, so the backend language mainly carries the accuracy of the determinants and interventions (QAS3 and QAS4). The language only needs to run as a worker that consumes messages from the broker, which Python, Java, Kotlin and Node.js all support equally well.
+
+The difference lies in the available libraries. Python offers the most extensive ecosystem for signal processing, statistics and machine learning, making Python the preferred choice.
+
+\subsubsection{Hosting}
+\label{subsubsec:tech-hosting}
+
+The Virtual Wall servers are free and located in Belgium, but they do not scale automatically: extra capacity has to be added manually. A public cloud provider offers automatic scaling, but is paid per use and requires an EU region to be selected explicitly to keep health data within the EU.
+
+This makes the Virtual Wall the best fit for the prototype. It costs nothing and keeps health data in Belgium, which simplifies \ac{gdpr} compliance as discussed in \Cref{sec:sota-non-technical}. Automatic scaling is not needed to validate QAS1, because extra instances of the stateless components can be started manually.
+
+\subsubsection{Deployment and testing}
+\label{subsubsec:tech-deployment}
+
+Three options were considered to run the server-side components. Manual installation requires little setup, but the server environment then differs from the test environment and every extra instance has to be installed by hand. Kubernetes scales instances automatically, but requires considerably more setup and maintenance than a prototype justifies. Docker Compose lies in between: the broker, the database and the workers run in containers that behave identically during testing and on the server, and extra instances of a stateless component start with a single command. This last property is what makes the scalability tactic of \Cref{subsubsec:design-scalability} work in practice, which makes Docker Compose a good option.
+
+The same containers support automated testing. Because the internal servers of the DeterminantKernel and the filters of the InterventionSelector are stateless and deterministic, they can be tested with unit tests on fixed inputs. Integration tests start the broker and the database in containers and check a complete message flow. These tests run automatically on every change through a continuous integration pipeline, using pytest for the backend and the Flutter test framework for the app.
+
+% ---------------------------------------------------------------------
+
+\subsection{Component-level choices}
+\label{subsec:tech-component}
+
+\subsubsection{Message broker}
+\label{subsubsec:tech-broker}
+
+The BrokerAndPlanner carries every message between the components and is the core of QAS1: up to 22,000 users, time-sensitive interventions within 1~minute and other interventions within 10~minutes. It must route messages per topic, let several stateless instances share the work, queue messages under load and deliver planned messages at a given time.
+
+RabbitMQ, Apache Kafka, an MQTT broker and Redis Streams are four common message brokers that all support publish/subscribe per topic, but they differ in how they handle load and timing. Kafka is built for far higher throughput than 22,000 users require and needs the most effort to run. MQTT and Redis Streams are light, but are weaker at letting several instances share one queue. Only RabbitMQ offers both priorities between messages and delayed delivery.
+
+This makes RabbitMQ the best option. All instances of a component read from the same queue, so starting an extra instance directly adds capacity, while the queue holds messages during peaks. Priorities let time-sensitive interventions go first, which supports the 1-minute deadline of QAS1, and delayed delivery lets the Planner send messages at a planned time.
+
+\subsubsection{Persistence}
+\label{subsubsec:tech-persistence}
+
+The PersistenceManager stores user profiles with determinants, the catalogue of interventions and questions, the links between interventions, \acp{bct} and determinants, and the intervention statistics. Its structure must allow porting DETOUR to a new context in less than one week (QAS5), and it holds health data, so the \ac{gdpr} applies (\Cref{sec:sota-non-technical}).
+
+The knowledge base of DETOUR is relational by nature: every intervention is linked to \acp{bct}, and every \ac{bct} to determinants. PostgreSQL stores such links directly, while a document database such as MongoDB leaves them to the application. MongoDB does offer more freedom to store different fields per context, but PostgreSQL provides the same flexibility through JSONB columns. For these reasons, the PersistenceManager will be built on PostgreSQL.
+
+\subsubsection{Push notifications}
+\label{subsubsec:tech-push}
+
+New interventions published by the InterventionSelector must reach the UserInteraction component on the phone, also when the app is closed, and time-sensitive interventions within the 1-minute deadline of QAS1. Firebase Cloud Messaging (FCM) does this on both Android and iOS with a single integration. An own WebSocket or MQTT connection cannot reach a closed app and drains the battery, and integrating Apple's and Google's push services separately doubles the work.
+
+For these reasons, interventions will be delivered through FCM. The push message only signals that a new intervention is available; the app then fetches the content itself over an encrypted connection, so no health data passes through the push service.
+
+\subsubsection{Access to external data}
+\label{subsubsec:tech-external-data}
+
+The ExternalDataCollector gathers data from external sources, such as wearables, location and the calendar of the user. Most sources can be reached in two ways. Platform APIs on the phone, such as Health Connect on Android and HealthKit on iOS for health data, combine data from many brands and apps in one place. Vendor cloud APIs, such as those of Fitbit and Garmin, require a separate adapter per brand and send the data through the cloud of the vendor.
+
+For these reasons, the adapters will read data through the platform APIs of the phone wherever possible. One adapter can then cover every brand that shares its data with these platforms, which keeps the number of adapters small, and DETOUR does not need an additional connection to the servers of each manufacturer. Vendor cloud APIs remain an option for sources that the platform APIs do not cover.
+
+\subsubsection{Determinant estimation}
+\label{subsubsec:tech-determinants}
+
+The internal servers of the DeterminantKernel translate incoming data into changes of the determinants, so they largely determine the accuracy of QAS3. This translation can be built with explainable rules or with machine learning. Most studies in the State of the Art use machine learning and show that wearable data can predict cravings and lapses \cite{chatterjeeMCraveContinuousEstimation2016,imtiazWearableSensorsMonitoring2019,nakajimaUsingNovelMobile2020,perskiSupervisedMachineLearning2024}. Such models, however, need large amounts of labelled data that do not exist at the start, and they hardly explain why a determinant changed. Explainable rules work immediately and keep every change traceable.
+
+For these reasons, the determinants will be estimated with explainable rules, as described in \Cref{sec:engineering-challenges}. The rules will be validated against the Ecological Momentary Assessment (EMA) answers of the planned test group. Heart rate features will be computed with the NeuroKit2 library, and a public wearable dataset can serve as a first test set before own data is available.
+
+\subsubsection{Reduced questionnaire}
+\label{subsubsec:tech-questionnaire}
+
+The QuestionnairePipeline selects a subset of validated questions that reaches at least 80\,\% of the accuracy of the full set.
+
+Validated questionnaires are needed to determine the \ac{hapa} phase and the relevant determinants of a user, but they are long, while the onboarding has to be completed within six minutes. All questions therefore pass through the QuestionnairePipeline, whose filters let only the most useful ones through. The pipeline removes questions about determinants that are not relevant in the current phase, gives priority to determinants with a high priority or a low confidence, keeps the most informative questions per determinant, and stops when the estimated time reaches six minutes. The remaining questions are asked later in the EMAs.
+
+The filter that keeps the most informative questions needs a measure of how informative a question is. For every determinant, the questions whose answers are closest to the score of the full set are considered most informative, as described in \Cref{sec:engineering-challenges}. To determine this, a group of (ex-)smokers fills in the full questionnaire once; the questions are ranked on part of these respondents and tested on the others. If the reduced set does not reach 80\,\%, the pipeline does not cut questions but splits the full questionnaire over several short sessions instead.
+
+\subsubsection{Intervention selection}
+\label{subsubsec:tech-intervention-selection}
+
+The InterventionSelector chooses which intervention a user receives and has to learn which interventions work, to reach the completion rate of 50\,\% in QAS4.
+
+All interventions pass through the GenericInterventionPipeline, whose filters narrow them down. The pipeline keeps only the interventions that are relevant in the current phase, keeps either the fast or the slow interventions depending on what is needed, gives a higher weight to interventions that target critical determinants, and adjusts these weights to the preferences of the user. Only in the last step is one intervention chosen from the remaining ones.
+
+For this last step, the choice could be purely random, which ignores the weights, or always fixed on the theory-based weights, which never becomes personal. A weighted random selection lies in between: interventions with a higher weight are chosen more often, while interventions the user has not tried yet, or ignored before, still get a chance. For these reasons, the final choice will be made with a weighted random selection.
+
+\subsubsection{Chatbot}
+\label{subsubsec:tech-chatbot}
+
+The chatbot receives the questions selected by the QuestionnairePipeline and obtains their answers through a natural conversation, much like a psychologist would. A fixed script cannot do this, but a large language model (LLM) can, either through an external API or as a self-hosted model. A self-hosted model keeps all data within DETOUR, but requires hardware that a prototype server does not offer. An external API is easy to integrate, but is only acceptable under the \ac{gdpr} with an EU region and a data processing agreement.
+
+For these reasons, the chatbot will use an LLM through an external API in an EU region. To protect the accuracy of QAS3, the model maps every answer to the scale of the original question and asks the user to confirm it. Streaming the reply should keep the first response within the 500~ms of QAS1.
+
+% ---------------------------------------------------------------------
+
+\subsection{Conclusion}
+\label{subsec:tech-conclusion}
+
+Each technology in this chapter was chosen to support a quality attribute, a component or an engineering challenge. Some choices still need to be tested in semester~2: whether the rules and the reduced questionnaire are accurate enough, whether the system stays fast under heavy load, and whether the chatbot keeps the questionnaires valid.

@@ -184,6 +184,7 @@ This component stores the following data:
 \end{itemize}
 
 \subsubsection{How the publish/subscribe broker pattern handles scalability towards high load}
+\label{subsubsec:design-scalability}
 The UserInteraction and ExternalDataCollector components will be instantiated on each user device. These both publish messages to the NewData topic.
 When we have a sudden high number of active users, we will get a large flow of these NewData messages. 
 These NewData messages trigger determinant updates, which causes a higher load of UpdatePlanner messages and a higher number of NewInterventionNeeded messages.
