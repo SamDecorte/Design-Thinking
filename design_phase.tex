@@ -207,7 +207,22 @@ As specified in Section \ref{ADD1:BrokerAndPlanner} about the BrokerAndPlanner, 
 \end{itemize}
 As such, the messages do not get lost, while we are instantiating new instances to deal with the increased load.
 
+\textbf{Trade-off:}
+Making the DeterminantEstimatorAndSignaller and InterventionSelector stateless is what allows us to
+add instances under high load. The price is that all state is concentrated in the PersistenceManager.
+Every extra instance adds read and write traffic to this one component, and it is accessed directly,
+so unlike the other components it is not protected by the broker's message queues.
+Under very high load it can therefore become a bottleneck and a single point of failure,
+which limits the scalability we gain elsewhere.
 
+The PersistenceManager can be made more scalable internally:
+\begin{itemize}
+    \item The UserProfile data is only accessed per user, so it can be partitioned by user ID, spreading the load over multiple database instances.
+    \item The AllInterventions and AllQuestions data rarely changes, so it can be cached by the reading components or served by read replicas.
+    \item The InterventionStats are updated by every DeterminantEstimatorAndSignaller instance. These updates can be batched, accepting eventual consistency, as slightly outdated statistics hardly influence the selection of interventions by the InterventionSelector.
+    \item A standby replica with failover can limit the impact of a failure.
+\end{itemize}
+We accept the added complexity of partitioning and replication in exchange for keeping the processing components freely scalable.
 
 
 \subsection{ADD2: UserInteraction}
