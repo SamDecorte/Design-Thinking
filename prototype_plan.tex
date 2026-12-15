@@ -55,7 +55,7 @@ We choose the use cases of \Cref{tab:use-cases-full} based on two questions: doe
         8, 9 & Add features and interventions as a developer & In (limited) & Follows from UC10. Adding an intervention through configuration is in scope, a separate tool for it is not. \\
         11, 12, 14 & Consent, removal and revocation of personal data & In (minimal) & \ac{gdpr} is not optional. We build consent (including for location and wearable data) and deletion of the user's data, but no complete compliance process. %todo: check with the supervisors what is the minimum for a prototype with test users.
         \\
-        6 & See my phase & Out (or low) & Low priority. In essence this is just one optional intervention type, which can be provided through a view. \\
+        6 & See my phase & In (optionally) & Low priority. In essence this is just one optional intervention type, which can be provided through a view. \\
         7 & Find my active visual features & In (simple) & Low priority in our list, but in practice this is the home view of the app, where the user finds the different views and active interventions. Without it, users cannot reach the interventions other than through a notification. \\
         13 & Performance statistics for researchers & Out & Low priority. We do log the data needed for it, so it can be added later. For our own evaluation, we analyse the logs ourselves. \\
         \bottomrule
@@ -107,7 +107,7 @@ We see two options:
     \item \textbf{A small local model on our server.} This keeps the data on our own server and has no cost per use, but it needs a server with a GPU or a lot of memory, and the answers are weaker and slower. This is a risk for our target of a chatbot response within 500 ms.
 \end{itemize}
 
-\textbf{Test users and data protection.}
+\textbf{Test users.}
 We would ideally have at least 10 smokers for the data collection of our engineering challenges, and for the usability test.
 We have some contacts that might be able to test our app, but finding 10 smokers willing to test our system for an extended period might be difficult.
 For general functionality, we can still stick to non-smokers, and find people in our environment to test.
