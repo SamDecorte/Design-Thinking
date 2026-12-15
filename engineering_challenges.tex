@@ -1,0 +1,168 @@
+\section{Engineering challenges}
+\label{sec:engineering-challenges}
+
+Not every part of our product is equally hard to build.
+Most components, such as the user interface, the database or the broker itself, can be built with well-known techniques.
+In this section, we discuss the four parts of DETOUR that are technically hard.
+For each challenge, we explain why it is hard, which core features depend on it, and whether it is a must have or a nice to have.
+We then describe our plan of attack, how we will test it, and our plan B if it turns out to be too difficult.
+
+\subsection{Challenge 1: Estimating determinants from data}
+\label{subsec:eng-determinants}
+
+\textbf{What makes it hard.}
+The whole app is built around determinants, such as stress, low self-efficacy or a triggering place.
+These are psychological constructs that we cannot measure directly.
+Questionnaires measure them quite well, but we cannot ask questions all day.
+Sensor data, such as heart rate, location and calendar data, is available all the time, but it only gives indirect hints.
+For example, a higher heart rate can mean stress, but also sport or a cup of coffee.
+On top of this, data will often be missing: not every user has a wearable, users can turn off location sharing, and the normal values differ from person to person.
+Finally, there is very little labelled data that links sensor data to determinants like the ones in the \ac{tdf}.
+
+\textbf{Core features that depend on it.}
+The determinants are the input for the intervention selection, so without good estimates, the app cannot choose the right intervention.
+The progress tracking and the performance evaluation also depend on it, because we measure the effect of an intervention as a change in the determinants.
+
+\textbf{Must have or nice to have.}
+Estimating determinants is a \textbf{must have}.
+Estimating them from sensor data, on the other hand, is a nice to have, as long as the questionnaires and EMAs work (Challenge 4).
+
+\textbf{Plan of attack.}
+We will build the estimation in two layers, matching the DeterminantEstimatorAndSignaller component of our design, which uses a separate model per type of data.
+\begin{enumerate}
+    \item The \textbf{basis} is formed by the answers to questionnaires and EMAs. These are validated questions that are linked to determinants, so this layer is the most reliable.
+    \item \textbf{Sensor data} is only used to update these estimates between two EMAs. We start with simple, explainable rules instead of a black box model. For example: a heart rate clearly above the user's personal resting value while the user is not moving points to stress, and being at a place the user marked as a smoking place points to a trigger. During the first week, the app learns the personal normal values of the user.
+\end{enumerate}
+Every estimate gets a confidence value.
+When the confidence of an important determinant is low, for example because data is missing, the app schedules a short EMA instead of guessing.
+
+\textbf{How we will test it.}
+To test this, we could ask a group of (ex-)smokers, for example 10 to 15 people, to wear a wearable for a week or two and answer a few short EMAs per day.
+Their EMA answers (e.g.\ how stressed they feel at that moment) then act as the ground truth.
+This would give us a few hundred moments where we can check how often the estimate from sensor data agrees with what the person answered.
+
+\textbf{Plan B.}
+If sensor data turns out to be too unreliable, we drop it for determinant estimation and only use questionnaires and EMAs.
+The architecture already supports this, because questionnaire answers reach the DeterminantEstimatorAndSignaller in the same way as sensor data.
+The app keeps working, but the estimates are updated less often.
+
+\subsection{Challenge 2: Finding a good moment for an intervention}
+\label{subsec:eng-timing}
+
+\textbf{What makes it hard.}
+An intervention only has an effect if the user has the time and attention to do something with it.
+A notification that arrives during work, a meeting, while driving or while the user is out with friends will most likely be ignored, or even annoy the user.
+In our tests, users already told us that too many notifications are annoying.
+What a good moment is, differs from person to person and from day to day, and the app has to guess it from indirect signals such as the time, the calendar, the location and movement.
+This data is often incomplete: not every appointment is in the calendar, and users can choose not to share their calendar or location.
+On top of that, not every intervention needs the same kind of moment: a short distraction fits in almost anywhere, while making a coping plan needs a quiet moment of several minutes.
+Mistakes also have an effect on Challenge 3: if an intervention is ignored because it came at a bad moment, the app might wrongly learn that the intervention itself does not work.
+
+\textbf{Core features that depend on it.}
+The timing of all interventions and EMAs that the app sends on its own.
+In our design, this is handled by the DeterminantEstimatorAndSignaller, which predicts when the next intervention is needed, and the internal planner of the BrokerAndPlanner, which checks again whether the moment is still right before the intervention is sent.
+It also has a direct impact on our quality attribute that at least 50\% of the sent interventions should be completed.
+
+\textbf{Must have or nice to have.}
+This is a \textbf{nice to have}.
+DETOUR still works without it: interventions can be sent in fixed time slots that the user chose themselves, after an EMA, or when the user asks for help through an SOS button.
+Finding good moments automatically makes the app better, but it is not what the app stands or falls with.
+
+\textbf{Plan of attack.}
+We start simple and only add complexity where it helps:
+\begin{enumerate}
+    \item \textbf{Moments the user gives themselves.} During onboarding, the user indicates when they do not want to be disturbed, such as working hours and sleeping hours.
+    \item \textbf{Simple rules based on context.} The app waits when the calendar shows an appointment, when the user is at their work location, or when the movement data shows that the user is driving.
+    \item \textbf{Learning from responses.} The app keeps track of at which times and places the user responds quickly to an intervention, and when they ignore it, and prefers the moments that work best for this user. Longer interventions are only sent at moments with more free time, such as an evening without appointments.
+\end{enumerate}
+When the moment is not good, the planner postpones the intervention to the next good moment instead of dropping it.
+
+\textbf{How we will test it.}
+This could be tested with the same kind of data collection as in Challenge 1.
+As ground truth, we use whether the user responds to an intervention within, for example, 15 minutes, and we can add a short question ``Is this a good moment?'' to some of the notifications.
+Over a few hundred notifications, we then compare the response rate at moments chosen by the app with a reference that sends the same number of notifications at random times during the day.
+A step of our plan is only kept if it clearly beats this reference.
+
+\textbf{Plan B.}
+If the app cannot find better moments than random timing, we leave this out.
+Interventions are then only sent in the time slots the user chose themselves, for example ``in the evening between 7 and 9 pm'', and when the user presses the SOS button.
+
+\subsection{Challenge 3: Choosing interventions and learning what works}
+\label{subsec:eng-selection}
+
+\textbf{What makes it hard.}
+Choosing the right intervention for the right person at the right moment is the core of our HMW question, but it is full of uncertainty.
+When a new user starts, we know almost nothing about which interventions will work for them.
+The InterventionSelector in our design solves this with a weighted random selection, which has to balance using interventions that are known to work with trying new ones.
+Learning from the results is even harder, for three reasons:
+\begin{itemize}
+    \item \textbf{Feedback is delayed and noisy.} Whether a user clicked on an intervention is known right away, but whether it changed a determinant only shows at the next EMA. Whether the user quits smoking only shows after weeks.
+    \item \textbf{Credit assignment.} Our design updates the statistics of all interventions that were used since the last determinant update. If three interventions were used in between, it is unclear which one caused the change.
+    \item \textbf{Too many contexts.} An intervention can work in one context (a phase, a determinant, a type of user) and not in another. The more contexts we separate, the less data we have for each one.
+\end{itemize}
+
+\textbf{Core features that depend on it.}
+The intervention selection, the performance evaluation, and learning per user and over all users.
+This is what makes DETOUR different from the apps in our State of the Art, which follow one fixed path for everyone.
+
+\textbf{Must have or nice to have.}
+Selecting interventions based on the determinants and learning per user is a \textbf{must have}: it is the core promise of our product.
+Learning over all users is a nice to have for now, because it only becomes useful once there is a large user base.
+
+\textbf{Plan of attack.}
+\begin{enumerate}
+    \item \textbf{Start from theory.} The initial weights come from the links between \acp{bct} and determinants in the Theory and Techniques Tool \cite{TheoryTechniquesTool}. Even without any user data, the app then picks interventions that target the right determinants.
+    \item \textbf{Two kinds of feedback per user.} Fast feedback (completed, ignored or rated as ``not for me'') updates the user's preferences right away. Slow feedback (the change in the targeted determinant at the next EMA) updates how effective the intervention is for this user.
+    \item \textbf{Credit assignment.} The change in a determinant is shared over the interventions that targeted that determinant since the last EMA, and not over all used interventions. We also limit how many different interventions target the same determinant between two EMAs, so that the effect can be traced more clearly.
+    \item \textbf{Few contexts.} For learning over all users, we only separate contexts by the \ac{hapa} phase and the targeted determinant, so that each context gets enough data.
+\end{enumerate}
+
+\textbf{How we will test it.}
+A first check could be done with a few personas, an idea that already came up in our ideate phase.
+If we decide ourselves which interventions work for each persona, we know the right answer and can see whether the selector finds it, and how quickly.
+After that, the completion rate could be checked with real users, for example in a data collection like the one in Challenge 1, against the target from our quality attributes that at least 50\% of the sent interventions are completed.
+In both cases, we compare with a reference that selects interventions at random.
+
+\textbf{Plan B.}
+If learning turns out to be too slow or too unstable, we keep the selection based on theory only, with fixed weights.
+Users can then still steer it themselves, by setting their preferences and marking interventions as ``not for me''.
+The app is then less personal, but it still chooses interventions that target the user's determinants, which is more than most existing apps do.
+
+\subsection{Challenge 4: A short but accurate questionnaire}
+\label{subsec:eng-questionnaire}
+
+\textbf{What makes it hard.}
+To know which \ac{hapa} phase a user is in and which determinants are important, we need validated questionnaires.
+These are long, because they cover many determinants with several questions each.
+At the same time, our tests showed clearly that users do not like long questionnaires or long chatbot conversations.
+This is why our quality attributes ask for two things at once: a questionnaire has to be completable within six minutes, and the reduced set of questions has to be at least 80\% as accurate as the full set.
+Fewer questions means less information, so these two goals pull in opposite directions.
+
+\textbf{Core features that depend on it.}
+The onboarding, the EMAs, and through them the determinant estimation (Challenge 1).
+Since every other part of the app depends on the determinants, the questionnaire is the starting point of everything.
+
+\textbf{Must have or nice to have.}
+A \textbf{must have}.
+Without it, the app does not know who it is helping.
+
+\textbf{Plan of attack.}
+\begin{enumerate}
+    \item \textbf{Start from validated questionnaires} for the \ac{hapa} phase and the determinants of the \ac{tdf} and \ac{comb}, and give every question a link to the determinant it measures.
+    \item \textbf{Select the most informative questions.} For every determinant, we keep the questions whose answer is closest to the score of the full set of questions for that determinant.
+    \item \textbf{Choose questions per user.} This is done by the QuestionnairePipeline in our design: it removes questions about determinants that are not relevant in the current phase, gives priority to determinants with a high priority or a low confidence (Challenge 1), and stops adding questions when the estimated time reaches six minutes.
+    \item \textbf{Spread the rest over time.} Questions that are not asked during onboarding are asked later in the EMAs, so the picture of the user becomes more complete over time without long sessions.
+\end{enumerate}
+
+\textbf{How we will test it.}
+\begin{itemize}
+    \item \textbf{Data:} a group of (ex-)smokers fill in the full questionnaire once.
+    \item \textbf{Ground truth:} the determinant scores and \ac{hapa} phase based on the full set of questions.
+    \item \textbf{Tests:} from the same answers, we calculate the scores using only the reduced set of questions, so the respondents do not have to fill in anything extra. We check for how many determinants the reduced set gives the same result as the full set (e.g.\ the same phase and the same high-priority determinants), with a target of at least 80\%. To make sure we do not just select questions that happen to work for these respondents, we choose the questions based on part of the respondents and test them on the others. For the time limit, a few users fill in the reduced questionnaire through the chatbot, and we measure whether all of them finish within six minutes.
+\end{itemize}
+
+\textbf{Plan B.}
+If no reduced set reaches 80\%, we do not reduce the questionnaire, but split it.
+The full questionnaire is then spread over several short sessions during the first days, each of them under six minutes.
+The app starts with a first estimate after the first session and becomes more accurate after every session.
+Onboarding then takes a few days instead of one session, but users never have to answer a long questionnaire at once.
