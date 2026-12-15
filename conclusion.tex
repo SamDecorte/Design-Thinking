@@ -7,7 +7,7 @@ In the design thinking phases (\Cref{sec:design-thinking}), interviews and tests
 This led to our HMW question: how might we choose the correct kind of intervention for the right person at the correct moment to stop smoking?
 Our State of the Art analysis (\Cref{sec:SOTA}) showed that adaptive apps like this only exist in research, which is the gap we want to fill.
 
-As a solution, we designed an adaptive system, that acts and reasons based on proven methods and models in Behaviour Change research.
+As a solution, we designed an adaptive system, that acts and reasons based on proven methods and models in behaviour change research.
 This system, under the hood, can reason in the same way a tabaccologist would, but be able to provide daily tracking and interventions to the user.
 The \ac{hapa} phase and the determinants from \ac{comb} and \ac{tdf} tell us what a user needs, \acp{bct} that target these determinants are selected, app features deliver them, and the app learns per user, and in general which interventions work.
 
@@ -19,7 +19,7 @@ We kept the interventions, \acp{bct} and determinants separate from the core log
 
 The hardest parts are not in the architecture, but in the data.
 Our idea might seem simple at first, as a sort of recommender system for interventions. 
-But our proposed theoretical architecture, which tries to model the underlying phsychological determinants affecting the change of behaviour brings with it a whole set of challenges.
+But our proposed theoretical architecture, which tries to model the underlying psychological determinants affecting the change of behaviour brings with it a whole set of challenges.
 We identified four engineering challenges (\Cref{sec:engineering-challenges}): estimating determinants, finding a good moment, choosing interventions and learning from them, and a short but accurate questionnaire.
 Three of them are must haves, because the core loop stands or falls with them, so we put these first.
 For every challenge, we have a plan of attack, a way to test it and a plan B, so that a failed challenge does not stop the app from working.
