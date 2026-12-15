@@ -10,7 +10,14 @@ To bring our idea into a testable form, we created a prototype consisting of two
 would give an outline of how a possible user might interact with the app, and a user interface, to be able to present what the actual concept might look like for an end user.
 
 \subsubsection{Storyboard}
+Figure~\ref{fig:storyboard} shows our storyboard, following one possible user through the app.
 Below is a step by step explanation of the flow of interaction with the app.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\textwidth]{prototype/storyboard.png}
+    \caption{\label{fig:storyboard}Storyboard of a possible user, from the first contact with the app to the model update that learns which interventions work best for this user.}
+\end{figure}
 
 \begin{enumerate}
     \item A smoker comes in contact with the app.
@@ -91,8 +98,7 @@ and dynamically changes itself to help them in the quitting process in the best 
 is well received and liked by the possible users.
 It could be a usefull and new concept, if it actually works.
 
-This last point, raised the question "how do we make such an app actually work?", which brought us back to the drawing board.
-How will we connect a range of features in an intelligent way, to actually help the user to quit smoking?
+This last point raised the main open question of our concept: how can a range of features be connected in an intelligent way, so that the app actually helps the user to quit smoking?
 
 We cannot just train a large model, to select features based on input data.
 Changing a behaviour is a complex process, requiring step by step changes, each with a reasoning behind them.
@@ -154,8 +160,8 @@ Using this, we can at each point select the feature that contains the BCTs aimin
 
 \subsection{Testing the third prototype}
 This third prototype is a prototype for the theoretical basis that we need to validate and improve.
-We interviewed a tabacologist from The Flemish Institute for Healthy Life (VIG) for feedback on this current prototype, and learned that we were on a good path,
-seeing clear parallels between our approach and the methods they developped at VIG.
+We interviewed a tabacologist from The Flemish Institute for Healthy Life (VIG) for feedback on this prototype.
+The outcome was that our approach shows clear parallels with the methods developed at VIG.
 For a more detailed review,
 we will consult other experts in the field, like Geert Combrez, the challenger for this project who already provided
 a strong basis for the ideas behind the current BCT-determinant approach.
