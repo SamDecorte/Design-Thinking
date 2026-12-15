@@ -215,8 +215,23 @@ As such, the messages do not get lost, while we are instantiating new instances 
 To tackle the usability quality attribute, we will use the model-view-controller pattern for our UserInteraction component.
 This component controls all interaction with the user and the delivery of interventions.
 
-We divide the views by type of interaction rather than by BCT or determinant.
-Several interventions can then reuse the same view, which makes it easier to add or remove features later on.
+The model-view-controller pattern splits a user interface into three parts with separate responsibilities:
+\begin{itemize}
+    \item The \textbf{model} holds the data and state that the interface presents. It does not know how this data is shown.
+    \item The \textbf{views} render the model to the user and capture raw user input. They contain no application logic.
+    \item The \textbf{controller} sits between the two. It receives the user's input from the views, translates it into actions or updates on the model, and decides which view must be shown for the current state of the model.
+\end{itemize}
+Because of this separation, we can change how something is shown, or add a new view, without touching the rest of the component, and the same data can be shown in several views.
+
+In UserInteraction, the three parts work as follows:
+\begin{itemize}
+    \item All information that must be displayed arrives through the NewIntervention messages, so the model only contains what was delivered in these messages (for example the content of an intervention, the plan to show, or the progress data to present).
+    \item When a new message arrives on the NewIntervention topic, the controller updates the model and opens the matching view.
+    \item When the user responds in a view, for example by answering a questionnaire or giving feedback on an intervention, the controller collects this input and publishes it on the NewData topic of the broker.
+\end{itemize}
+
+We divide the views by type of interaction and used features, and in the way the intervention is delivered.
+Several interventions can then be delivered through each view.
 Table~\ref{tab:ui-views} gives an overview of these views.
 
 \begin{table}[htbp]
