@@ -20,17 +20,15 @@ In the following sections, the different phases will be discussed as one complet
 \label{subsec:empathize}
 
 % Content for the empathize phase.
-In our empathize phase we decided on what our stakeholders and target personas would be.
-We went through this process mainly by first having our initial meeting with our challenger Geert Crombez.
-After this meeting our whole team felt like we didn't know what direction we could/should go in.
-Then we had a team meeting and decided upon our target group for behaviour change, namely smokers.
-By making the decision to make a smoke-stop app, we then looked for (ex-)smokers to interview and see/feel what the needs of those people are in the process to stop smoking (by using an app).
-Out of those interviews, 2 main themes came back each time:
+In the empathize phase, we defined our stakeholders and target personas.
+The starting point was our first meeting with our challenger, Geert Crombez, after which the target behaviour of our project was still open.
+We chose smoking as the target behaviour and interviewed (ex-)smokers to find out what they need in the process of quitting, and how an app could support this.
+In these interviews, two main themes came back each time:
 \begin{enumerate}
     \item The path to stop smoking has to start and come from within the person themselves.
     \item In the process of stopping to smoke, rational arguments (e.g. health benefits or saved money) don't really make a difference.
 \end{enumerate}
-The first theme was also something our challenger already mentioned in our first meeting, so it became clear to us that our app would not have to convince people who don't want to quit, but help the people who already do.
+Our challenger had already mentioned the first theme in our first meeting. As a result, our app does not have to convince people who don't want to quit, but has to help the people who already do.
 
 The (ex-)smokers we met could be divided into three groups: people who tried to stop before and failed, people who have stopped and want to keep it that way, and people who are trying to stop for the first time.
 Next to the 2 themes above, the interviews also showed us two needs they have.
@@ -39,33 +37,42 @@ There are a lot of apps, but most of them are of low quality, and testing them o
 On top of that, a failed attempt with the wrong app feels like a personal failure.
 Second, cravings can have very different causes (e.g.\ stress, a certain place, boredom, a social situation or physical withdrawal), and the same technique doesn't work for every cause.
 
-Although the challenge seemed pretty difficult at this stage, we decided to keep going and chose (ex-)smokers as end-users for our app.
+Based on these findings, we chose (ex-)smokers who want to quit as the end-users of our app.
 
-The thing we liked most about this phase was that we felt like there were still a lot of paths we could follow and directions we could explore.
-Because the interviews showed us that rational arguments don't really work, we knew we had to look further than the typical smoke-stop apps, which gave us a lot of freedom for the next phases.
+The main lesson of this phase is that rational arguments don't really work for this target group.
+This means that our app has to look further than the typical smoke-stop apps, which mainly focus on health benefits and money saved.
 
 \subsection{Define phase}
 \label{subsec:define}
 
 % Content for the define phase.
-The main event that happened and shaped our define phase was our talk with the PhD student Arian.
-He worked on research about using chatbots (with direct interventions) to help people stop smoking by detecting craving moments.
-Although we now know that the outcome of their research is that sometimes getting reminded of your cravings leads to more smoking, the meeting gave us a great boost in motivation and gave us a clear vision to keep going and put our heads in the same direction.
-Something else we learned from this meeting is that we would be needing a thorough SOTA to see what already has been done in this space and where our app/method could go.
-Now we were ready to define our HMW question.
-To do this, we clustered all the HMW questions we came up with.
-The two largest clusters were ``the right method for the right person'' and ``help at the moment of the craving'', which match the two needs we found in our interviews.
-Taking the meeting with Arian into account, we decided we wanted to touch on a wider range of interventions to help people stop smoking, and not only work with a chatbot.
+Our define phase was mainly shaped by our meeting with the PhD student Arian.
+His research is about using chatbots (with direct interventions) to help people stop smoking by detecting craving moments.
+One outcome of this research is that being reminded of your cravings can sometimes lead to more smoking.
+We also learned from this meeting that we needed a thorough SOTA, to see what has already been done in this space and where our app could add something.
+Next, we defined our HMW question.
+To do this, we grouped all the HMW questions we came up with into clusters: general questions, personalized help, and which method to use (Figure~\ref{fig:hmw-clusters}).
+We then voted on the HMW questions using three conditions: feasibility (can the question be answered?), energy (do we want to solve it?) and impact (is there a relevant impact when the question is answered?).
+The questions that came out of the vote are marked with a target in Figure~\ref{fig:hmw-clusters}: the questions in the personalized help cluster, and ``HMW influence people indirectly''.
+These match the two needs we found in our interviews: the right method for the right person, and help at the right moment.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\textwidth]{define_hmw-clusters.png}
+    \caption{\label{fig:hmw-clusters}HMW questions grouped into clusters (yellow), with the voting conditions in the middle. The coloured dots are votes, and the targets mark the questions that came out of the vote.}
+\end{figure}
+
+Taking the meeting with Arian into account, we decided to look at a wider range of interventions to help people stop smoking, and not only at a chatbot.
 So our define phase concluded with the following HMW question: ``How might we choose the correct (direct vs.\ indirect) kind of intervention (BCT) for the right person at the correct moment (in the day) to stop smoking?''
-The clear thing we all liked about this phase of our design thinking process is that for the first time, we felt like all our heads were in the same direction.
-We also could all bounce ideas off each other way more easily.
+This final question combines the selected HMW questions: choosing the kind of intervention for the right person and finding the correct moment come from the personalized help cluster, while the choice between direct and indirect interventions comes from ``HMW influence people indirectly''.
+The outcome of this phase is one shared HMW question, which gave the whole team a common direction for the next phases.
 
 \subsection{Ideate phase}
 \label{subsec:ideate}
 
 % Content for the ideate phase.
-With our HMW question in mind, we started our ideate phase by looking at all the different ways we could help people stop smoking.
-Quite fast, we realised that there might be a lot of things that are possible, and that it would be impossible to work out all of them.
+Starting from our HMW question, we looked at the different ways we could help people stop smoking.
+This resulted in more possible ideas than we could work out.
 To get an overview, we placed all our ideas on an idea matrix (Figure~\ref{fig:idea-matrix}), going from normal to original ideas on the horizontal axis and from feasible to not (yet) feasible ideas on the vertical axis.
 
 \begin{figure}
@@ -74,15 +81,12 @@ To get an overview, we placed all our ideas on an idea matrix (Figure~\ref{fig:i
     \caption{\label{fig:idea-matrix}Idea matrix of our ideate phase, with normal versus original ideas on the horizontal axis and feasible versus not (yet) feasible ideas on the vertical axis.}
 \end{figure}
 
-Taking into account what we learned from the interviews and from our meeting with Arian, we decided that a combination of direct and indirect interventions would be the way to go.
+Taking into account what we learned from the interviews and from our meeting with Arian, we chose to combine direct and indirect interventions.
 Direct interventions alone (e.g.\ a chatbot reacting on a craving moment) can sometimes do more harm than good, while indirect interventions alone might not be strong enough when someone really needs help.
 By combining both, we could try to choose the right kind of intervention for the right person at the right moment, which is exactly what our HMW question asks for.
-During this whole process, we always kept GDPR and privacy in mind, since our app would be working with very personal information.
+Since our app works with very personal information, GDPR and privacy were taken into account for every idea.
 
-Something we learned in this phase is that there are a lot of ways to get to our goal.
-There are lots of media that could be used to gather personal info about a person (e.g.\ their phone usage, location or wearables), which could help us to detect the right moment for an intervention.
-But maybe not always should we use all of them, because not everything that is technically possible is also allowed or desirable when it comes to the privacy of our users.
-So for every idea, we not only had to ask ourselves if it would work, but also if it would be okay for the user that we use this information.
-
-The thing we liked most about this phase was that we could explore all the options that might be available to get to our goal.
-Because we didn't have to choose right away, everyone could bring in their own ideas, no matter how crazy they seemed at first, which led to a lot of interesting discussions within our team.
+What we learned in this phase is that there are many ways to reach our goal.
+Many data sources could be used to gather personal information about a user (e.g.\ their phone usage, location or wearables), which could help to detect the right moment for an intervention.
+However, not everything that is technically possible is also allowed or desirable when it comes to the privacy of our users.
+So every idea had to be judged on two criteria: whether it would work, and whether it is acceptable for the user that we use this information.

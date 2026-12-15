@@ -1,7 +1,7 @@
 \section{Technology}
 \label{sec:technology}
 
-A smoking-cessation app that has to react to a craving within a minute, for thousands of users at the same time, places concrete demands on the technologies underneath it. The architecture of \Cref{sec:design} defines which components exist and how they communicate, but leaves open what they are built with. The choices that fill this gap are motivated here, each against its alternatives and each traced back to a quality attribute, a component or an engineering challenge.
+A smoking-cessation app that has to react to a craving within a minute, for thousands of users at the same time, places concrete demands on the technologies underneath it. The architecture of \Cref{sec:design-phase} defines which components exist and how they communicate, but leaves open what they are built with. The choices that fill this gap are motivated here, each against its alternatives and each traced back to a quality attribute, a component or an engineering challenge.
 
 The product-level choices come first: the mobile framework, the backend language, the hosting, the deployment tooling and the test pipeline, which together shape the whole system. The component-level choices follow, each tied to one or more specific components: the message broker that carries the scalability QAS, the database behind the PersistenceManager, the push service that delivers interventions to the phone, the access to wearable data, and the techniques behind the engineering challenges for determinant estimation, the reduced questionnaire, intervention selection and the chatbot. The selection criteria follow directly from the requirements and the design.
 

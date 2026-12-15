@@ -1,4 +1,5 @@
 \section{Requirements}
+\label{sec:requirements}
 
 % A Requirements chapter that contains the following topics. Make sure you add motivation for the choices you made. The chapter should be self-explanatory so another developer can estimate the cost and time needed for such a project. 
 % - An ordered use case list with the different columns (number, name, involved actors, priority, complexity, frequency)
@@ -12,8 +13,14 @@
 %   - The selected quality attribute + motivation + quality attribute scenario
 %   - Mock-ups for the use cases
 
+The requirements chapter first defines some terms that are used throughout the chapter in \Cref{sec:req-definitions}.
+Then, in \Cref{sec:req-use-cases}, all identified use cases are discussed, and \Cref{sec:req-most-important} discusses the most important ones.
+Then, \Cref{seq:req-system-level-qa} identifies the system-wide quality attributes.
+Lastly; \Cref{seq:req-uc1}--\ref{seq:req-uc3} works the use cases out in full, including black box diagrams, and the quality attributes scenarios associated with the use case.
+We have not made mockups for the use cases, as the internal workings are most important and where the complexity lies, not what the user sees. The black box sequence diagrams are much clearer in its intent than what a front-end mockup can show.
 
 \subsection{Definitions}
+\label{sec:req-definitions}
 
 First, some terms used in this section need to be defined.
 
@@ -26,6 +33,8 @@ First, some terms used in this section need to be defined.
 \textbf{BCT.} A \acf{bct} is a specific technique or action that the user can take, that changes one or more determinants. One example is "behavioral practice/rehearsal", that targets the "beliefs about capabilities" determinant.
 
 \textbf{"Phase in the stopping process".} Determined by the HAPA plan. Phases go from building motivation to sticking to the changed behaviour. These are used to define goal determinants: what needs to change for the user to progress. In the motivational phase, a possible determinant can be "optimism", where the system would aim to keep the user optimistic about their process. 
+
+\textbf{Questionnaires and EMAs.} We use two kinds of questionnaires. The \emph{onboarding questionnaire} is the first and longest one: it is filled in once, when the user starts the app, to determine the phase in the stopping process and the initial determinant values. After that, the user answers short, repeated questionnaires with a reduced set of the questions of the full questionnaire. These are the Ecological Momentary Assessments (EMAs) of \Cref{sec:sota-supporting}, and they are the same thing as the "intermediate" or "partial" questionnaires in the rest of this report. They keep the determinants up to date. Both kinds are composed by the QuestionnairePipeline and are delivered through the chatbot.
 
 \textbf{Features.} A feature is an interface in the app meant as a component for interventions to instantiate and use.
 
@@ -63,6 +72,7 @@ In the system, user preferences are considered a type of determinant.
 
 
 \subsection{Use cases}
+\label{sec:req-use-cases}
 
 The use cases shown in \Cref{tab:use-cases-full} were developed in the requirements phase.
 The actors interacting with the system are
@@ -261,6 +271,7 @@ The priority is set to medium as the app must comply with \ac{gdpr}. Allowing th
 
 
 \subsection{Most important use cases}
+\label{sec:req-most-important}
 
 The most important use cases are UC1, UC5, and UC10.
 
@@ -279,6 +290,7 @@ UC13 was not chosen to be included, as it is of low priority. Helping researcher
 
 
 \subsection{System-level quality attributes}
+\label{seq:req-system-level-qa}
 
 \begin{figure}[h]
     \centering
@@ -314,6 +326,7 @@ Security was considered as an important system-level quality attribute due to th
 
 
 \subsection{Use case 1}
+\label{seq:req-uc1}
 
 \Cref{tab:uc1-scenario} shows a detailed overview of the first use case. The initial trigger is assumed to come from the system itself, rather than coming from user initiative.
 
@@ -404,6 +417,7 @@ Complexity &
 
 
 \subsection{Use case 5}
+\label{seq:req-uc2}
 
 Use case 5 is summarized in \Cref{tab:uc2-scenario}. The trigger could be any determinant: this use case does not differentiate slow determinants from fast determinants.
 The system should suggest the most relevant intervention(s), given the user's preferences and current state.
@@ -491,6 +505,7 @@ Complexity &
 
 
 \subsection{Use case 10}
+\label{seq:req-uc3}
 
 \Cref{tab:uc3-scenario} shows a detailed overview of the last use case.
 Developers should be able to adapt and extend the existing framework, including features, interventions, BCTs, and determinants, such that the app works in a new context.

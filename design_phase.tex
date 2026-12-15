@@ -1,23 +1,23 @@
 \section{Design phase}
-\label{sec:design}
+\label{sec:design-phase}
 
 To summarize, in the requirements phase, we arrived at the following quality attributes that would drive the decomposition of our system:
 
 Quality attributes, at the system level:
 \begin{itemize}
-    \item Scalability: as long as the total user count in Belgium is below 22000 we want to guarantee the following services: 
+    \item Scalability: in peak mode, with up to 22000 concurrent users, there should be no slowdown:
     \begin{itemize}
-        \item Chatbot responses must be delivered within 500ms
-        \item Non time sensitive interventions must be delivered within 10 minutes
-        \item Time sensitive interventions must be delivered within 1 minute
+        \item Chatbot responses are delivered within 500ms
+        \item Non time sensitive interventions are delivered within 10 minutes
+        \item Time sensitive interventions are delivered within 1 minute
     \end{itemize}
-    \item Usability: After testing with at least 10 users for 1 week, we want the average system usability scale to be above 70/100
+    \item Usability: after testing for one week with at least 10 users, the median System Usability Scale score is at least 70/100.
 \end{itemize}
 Based on our three main use cases:
 \begin{itemize}
-    \item Accuracy: Accuracy of reduced set questions list in the questionnaire must be at least 80\% compared to the full set of questions.
-    \item Accuracy: Accuracy of chosen intervention, intervention must be completed in 50\% of sent interventions.
-    \item Modifiability: Porting the system to a different setting, like becoming more active, should take less than 1 week of work for a developer, disregarding UI changes.
+    \item Accuracy of determinant estimation: compared to the full set of questions, the reduced questionnaire reaches a median accuracy of more than 80\%, and can be completed within six minutes (tested with at least 10 users).
+    \item Accuracy of delivered interventions: at the median, more than 50\% of the sent interventions are completed (tested with at least 10 users).
+    \item Modifiability: porting the system to a different context, such as becoming more active, takes a developer who does not know the project less than one week. (disregarding UI changes)
 \end{itemize}
 
 We will decompose our system in logical components, step by step, trying to optimally tackle these different quality attributes.
@@ -209,7 +209,22 @@ As specified in Section \ref{ADD1:BrokerAndPlanner} about the BrokerAndPlanner, 
 \end{itemize}
 As such, the messages do not get lost, while we are instantiating new instances to deal with the increased load.
 
+\textbf{Trade-off:}
+Making the DeterminantEstimatorAndSignaller and InterventionSelector stateless is what allows us to
+add instances under high load. The price is that all state is concentrated in the PersistenceManager.
+Every extra instance adds read and write traffic to this one component, and it is accessed directly,
+so unlike the other components it is not protected by the broker's message queues.
+Under very high load it can therefore become a bottleneck and a single point of failure,
+which limits the scalability we gain elsewhere.
 
+The PersistenceManager can be made more scalable internally:
+\begin{itemize}
+    \item The UserProfile data is only accessed per user, so it can be partitioned by user ID, spreading the load over multiple database instances.
+    \item The AllInterventions and AllQuestions data rarely changes, so it can be cached by the reading components or served by read replicas.
+    \item The InterventionStats are updated by every DeterminantEstimatorAndSignaller instance. These updates can be batched, accepting eventual consistency, as slightly outdated statistics hardly influence the selection of interventions by the InterventionSelector.
+    \item A standby replica with failover can limit the impact of a failure.
+\end{itemize}
+We accept the added complexity of partitioning and replication in exchange for keeping the processing components freely scalable.
 
 
 \subsection{ADD2: UserInteraction}
@@ -430,7 +445,7 @@ It has the following interfaces:
 \end{itemize}
 
 
-\subsection{DeterminantEstimatorAndSignaller}
+\subsection{ADD2: DeterminantEstimatorAndSignaller}
 
 \begin{figure}[h]
     \centering
@@ -438,7 +453,7 @@ It has the following interfaces:
     \caption{\label{fig:ADD2determinant}ADD2 decomposition of the DeterminantEstimatorAndSignaller, uses a MicroKernel design pattern to focus on modifiability. The central DeterminantKernel handles the incoming calls, but does not depend on specific determinants or interventions, and oursources the logic to its internal servers.}
 \end{figure}
 
-The main driver behind the decomposition of the DeterminantEstimatorAndSignaller is the mmodifiability of our system.
+The main driving quality attribute behind the decomposition of the DeterminantEstimatorAndSignaller is the mmodifiability of our system.
 When we want to port our system to a different context, such as becoming more active, the used determinants might change.
 Even further, when we want to improve our system after deployment, it might be usefull to add new psychological determinants, or models that better estimate these determinants.
 We would like to do so, without having to re-write our entire DeterminantEstimatorAndSignaller.

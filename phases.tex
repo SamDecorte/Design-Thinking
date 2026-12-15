@@ -10,23 +10,30 @@ To bring our idea into a testable form, we created a prototype consisting of two
 would give an outline of how a possible user might interact with the app, and a user interface, to be able to present what the actual concept might look like for an end user.
 
 \subsubsection{Storyboard}
+Figure~\ref{fig:storyboard} shows our storyboard, following one possible user through the app.
 Below is a step by step explanation of the flow of interaction with the app.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\textwidth]{prototype/storyboard.png}
+    \caption{\label{fig:storyboard}Storyboard of a possible user, from the first contact with the app to the model update that learns which interventions work best for this user.}
+\end{figure}
 
 \begin{enumerate}
     \item A smoker comes in contact with the app.
-    \item After downloading the app, the user will fill in a questionnaire with imporant information, through a conversation with the chatbot.
+    \item After downloading the app, the user will fill in a questionnaire with important information, through a conversation with the chatbot.
     \item Scenario: the user is trying to stop from this day onwards (which we learned from the questionnaire).
     \item On day 1, at a certain time, using wearable and other provided data by the user, the app detects high risk of craving and sends a notification, for example, a message from the chatbot.
     \item The user might then actually interact with the notification, or ignore it.
-    \item Based on the amount of interaction with the user, and possibly some new questions asked by the chatbot, the app tries to assess wether the user actually smoked, and if the notification was effective.
+    \item Based on the amount of interaction with the user, and possibly some new questions asked by the chatbot, the app tries to assess whether the user actually smoked, and if the notification was effective.
     \item If the notification was not effective, the next day, or at the next high risk moment, the app will try to send a different notification, with a different message, or at a different time. This could now be a notification for a funny news story, that might temporarily distract the user from their craving.
     \item Again, after re-assessing the success. The app learns if this intervention was effective or not.
     \item If these notifications keep failing, the craving support notifications might not be the right method for this specific user.
-    \item The app should then learn this, and try a different feature, such as: helping the user plan their day to be less stressfull, or provide them with plans to cope with craving moments without their phone.
+    \item The app should then learn this, and try a different feature, such as: helping the user plan their day to be less stressful, or provide them with plans to cope with craving moments without their phone.
 
 \end{enumerate}
 
-As a summary, this storyboard higlights our idea of the smart smoking cessation app:
+As a summary, this storyboard highlights our idea of the smart smoking cessation app:
 It keeps learning about the user, to try and choose the right features at the right time, and adapting the specific feature to their preferences.
 It combines direct, smoking cessation support, with indirect support, such as stress management and distraction techniques. Depending on what works best for the user, and what they prefer.
 
@@ -38,22 +45,29 @@ It combines direct, smoking cessation support, with indirect support, such as st
 \end{figure}
 
 The visual interface was built using Figma, and later translated to an interactive web-app using AI-assisted coding.
-Figure \ref{fig:proto1} shows a large view of the prototype. At the top, we have an option to select different possible users with their own preferences and needs.
-Below this, on the left side, we have sliders to change the instantaneous input data, such as stress, steps today, daily routine, location.
-In the middle, we see a visual representation of what the model should be doing under the hood: translate this input data to intervention selection, such as media distraction, chatting with a chatbot. 
-This is better seen in the enlarged view of the last 2 steps in figure \ref{fig:proto2}.
-Finally, on the right, we have what the user would actually see on their phone: a personalized notification (figure \ref{fig:proto1}), leading them to one of the app features, or a different app, such as spotify to relax using music (figure \ref{fig:proto2}).
+Figure~\ref{fig:proto1} shows the full prototype, which consists of four parts.
+\begin{itemize}
+    \item \textbf{Example users (top).} Six example users, each with a short description, a type of smoker (e.g.\ stress smoker, habit smoker, bored smoker) and a preference for how they want to be helped (e.g.\ notifications only, likes to chat, avoids confrontation). In the figure, Yusuf is selected: a 35-year-old developer who smokes out of boredom when the evening goes quiet, and who likes to open the app.
+    \item \textbf{Input data (left).} The input signals of the selected user, which can be changed with sliders: for Yusuf, the music that is playing, his heart rate and the time of day. Every user has their own set of inputs, and signals can be added or removed to see how the prediction changes.
+    \item \textbf{Detour model (middle).} What the model should do under the hood, in two steps. In step 1, \emph{predict the craving}, the input signals and the user's personal baseline are combined into a craving risk and its most likely cause. For Yusuf, the risk is 71\%, mostly caused by boredom. Since this is above the step-in threshold of 60\%, the app steps in. In step 2, \emph{choose what \& when}, the possible interventions get a score, and the intervention with the highest score is chosen: for Yusuf, the healing-body view.
+    \item \textbf{User's phone (right).} What the user actually sees: a personalised notification at 21:30, telling Yusuf how far his lungs have recovered after 12 smoke-free days, with the options ``Show me'' and ``Later''.
+\end{itemize}
+
+Figure~\ref{fig:proto2} shows an enlarged view of the model and the phone for another example user, Noor, who does not want to be reminded of smoking.
+Based on other input signals (her location, phone pickups, steps and time of day), the model predicts a craving risk of 84\%, again mostly caused by boredom.
+Because Noor avoids confrontation, the model now chooses a media distraction instead of an intervention about smoking, and her phone starts playing a podcast from her own library.
+This shows how the same situation leads to a different intervention, depending on the user.
 
 \begin{figure}
     \centering
     \includegraphics[width=0.8\textwidth]{prototype/prototype_noor_4.png}
-    \caption{\label{fig:proto2}Enlarged view of feature selection model, and a possible feature on the user's phone, playing a song on spotify}
+    \caption{\label{fig:proto2}Enlarged view of the Detour model and the phone for example user Noor: the model chooses a media distraction, and the phone plays a podcast.}
 \end{figure}
 
 
 \subsection{Testing the prototype}
 
-With these two parts of the protoype, we could go towards possible end users for feedback.
+With these two parts of the prototype, we could go towards possible end users for feedback.
 We interviewed some (ex-)smokers from our own environment, as well as non-smokers, such as peers, friends, family members.
 As a non-smoker could also give interesting insights into possible problems with the app interface and flow.
 
@@ -64,7 +78,7 @@ The interviewees responded positive about the following topics:
 \begin{enumerate}
     \item Smokers believed in the effectivity of Just In Time Interventions, sending notifications to help them cope with cravings, direct or indirectly related to smoking.
     \item Using a chatbot is received as more pleasant than having to fill in a long questionnaire.
-    \item Users trying to quit smoking would be open to share usefull data, like wearable and location information.
+    \item Users trying to quit smoking would be open to share useful data, like wearable and location information.
     \item Some users like the idea of an app that learns about them and their smoking triggers, allowing them to review this data and learn more about themselves.
 \end{enumerate}
 
@@ -73,12 +87,12 @@ Meanwhile, they also identified possible problems with our app:
     \item Long questionnaires and long chats with chatbots are not well received and should be avoided.
     \item Daily notifications, and multiple notifications throughout the day can be annoying.
     \item Without notifications, some might forget to open the app.
-    \item Showing metrics such as craving risk could have an opposite effect: If a user sees a high risk of craving in their app, this can can be an extra trigger or excuse to actually light a cigarette.
+    \item Showing metrics such as craving risk could have an opposite effect: If a user sees a high risk of craving in their app, this can be an extra trigger or excuse to actually light a cigarette.
 \end{enumerate}
 
 \subsubsection{Takeaways from the feedback}
 
-Presenting this visual and interactive prototype to possible users gives very usefull
+Presenting this visual and interactive prototype to possible users gives very useful
 information about the implementation of different features, and the flow of our app. 
 But, importantly, our app idea focuses on a framework that incorporates a large range of features, 
 where we should be able to add (and remove) possible features, even after deployment.
@@ -89,25 +103,24 @@ we will have to re-iterate the gathering of user feedback frequently to test how
 We can conclude that, our idea of having an app that learns about the user, 
 and dynamically changes itself to help them in the quitting process in the best way possible, 
 is well received and liked by the possible users.
-It could be a usefull and new concept, if it actually works.
+It could be a useful and new concept, if it actually works.
 
-This last point, raised the question "how do we make such an app actually work?", which brought us back to the drawing board.
-How will we connect a range of features in an intelligent way, to actually help the user to quit smoking?
+This last point raised the main open question of our concept: how can a range of features be connected in an intelligent way, so that the app actually helps the user to quit smoking?
 
 We cannot just train a large model, to select features based on input data.
 Changing a behaviour is a complex process, requiring step by step changes, each with a reasoning behind them.
-The actual succes of the plan can only be seen at the end of this process.
+The actual success of the plan can only be seen at the end of this process.
 
 \subsection{Third prototype}
 
 In the psychological literature, there is already extensive research being done on how such behaviours, like a smoking addiction could be changed (section \ref{sec:SOTA}).
 Different models and theories are developed, for possible guidance programs. 
-Such guidance models, form the basis of the working flow of professionals, tabacologists in our case.
-A tabacologist will talk to the patient, ask questions, identify why they struggle in changing their behaviour.
+Such guidance models, form the basis of the working flow of professionals, tobaccologists in our case.
+A tobaccologist will talk to the patient, ask questions, identify why they struggle in changing their behaviour.
 They will help in motivating the patient, build a plan, and help them stick to this plan.
 
 To make our app work, we can try to learn from how it is already being done in practice, 
-and try to fit the reasoning being done by a tabacologist, into our app. 
+and try to fit the reasoning being done by a tobaccologist, into our app. 
 We can then try to further improve the performance by utilising the information we can gather when a larger user base is using our app.
 
 Without going too deep on the psychological background, we will explain logic and use of the different models.
@@ -115,7 +128,7 @@ This combination forms our third prototype: the theoretical backbone.
 \begin{itemize}
     \item The HAPA model (Health Action Process Approach) identifies and classifies the person in different phases:
     \begin{itemize}
-        \item The motivational phase, where the individual forms the intention to change. Which is driven by factors such as risk perception (recognizing the health threat) and outcome expectanties (believing the change will be beneficial).
+        \item The motivational phase, where the individual forms the intention to change. Which is driven by factors such as risk perception (recognizing the health threat) and outcome expectancies (believing the change will be beneficial).
         \item The volitional phase, where the individual takes action to stop. This requires factors such as action planning (planning when, where, how to act), coping planning (anticipating barriers and creating fallback strategies).
     \end{itemize}
     \item The COM-B model, which defines three interacting conditions that must be met for behaviour change to occur: Capability, Opportunity and Motivation. These conditions can be mapped to the different phases in the HAPA model: for example Motivation (COM-B) -> Motivational phase (HAPA)
@@ -129,7 +142,7 @@ This combination forms our third prototype: the theoretical backbone.
 \end{itemize}
 
 When combining those three models, we can ask the user a series of questions to determine: In which phase of the stopping process they are. 
-And which barriers or facilitators (which we will call determinants) we need to target, in order to help them move forward and succesfully go through the phases.
+And which barriers or facilitators (which we will call determinants) we need to target, in order to help them move forward and successfully go through the phases.
 
 Once we know which determinants need to change. We need to determine how we can do this using our app features.
 
@@ -154,10 +167,10 @@ Using this, we can at each point select the feature that contains the BCTs aimin
 
 \subsection{Testing the third prototype}
 This third prototype is a prototype for the theoretical basis that we need to validate and improve.
-We interviewed a tabacologist from The Flemish Institute for Healthy Life (VIG) for feedback on this current prototype, and learned that we were on a good path,
-seeing clear parallels between our approach and the methods they developped at VIG.
+We interviewed a tobaccologist from The Flemish Institute for Healthy Life (VIG) for feedback on this prototype.
+The outcome was that our approach shows clear parallels with the methods developed at VIG.
 For a more detailed review,
-we will consult other experts in the field, like Geert Combrez, the challenger for this project who already provided
+we will consult other experts in the field, like Geert Crombez, the challenger for this project who already provided
 a strong basis for the ideas behind the current BCT-determinant approach.
 
 \subsection{Design thinking conclusion}
